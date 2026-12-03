@@ -2,17 +2,19 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from "@iconify/react";
 import { APP_NAME } from '../../constants/brand';
+import BrandLogo from '../BrandLogo';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border bg-surface/85 backdrop-blur-md transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-8">
         <div className="flex justify-between items-center h-20">
           {/* Brand Lockup */}
           <div className="flex-shrink-0 flex items-center">
-            <Link to="/" className="flex items-center group">
+            <Link to="/" className="flex items-center gap-2.5 group">
+              <BrandLogo size={32} />
               <div className="flex flex-col text-left">
                 <span className="font-editorial text-lg font-bold text-ink-primary tracking-tight leading-none">
                   {APP_NAME}

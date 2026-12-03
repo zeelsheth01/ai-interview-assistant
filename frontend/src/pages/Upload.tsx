@@ -14,18 +14,11 @@ export default function Upload() {
   const [customCountMode, setCustomCountMode] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // ATS Score & 90+ Recommendations state
+  // Live ATS Score & 90+ Recommendations state (strictly tied to attached PDF, never stale/auto-loaded)
   const [targetRole, setTargetRole] = useState("");
   const [atsLoading, setAtsLoading] = useState(false);
   const [atsError, setAtsError] = useState<string | null>(null);
-  const [atsReport, setAtsReport] = useState<ATSReport | null>(() => {
-    try {
-      const saved = localStorage.getItem("cachedAtsReport");
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [atsReport, setAtsReport] = useState<ATSReport | null>(null);
 
   const navigate = useNavigate();
 
@@ -71,6 +64,11 @@ export default function Upload() {
     return () => clearInterval(interval);
   }, [loading, processingSteps.length]);
 
+  useEffect(() => {
+    // Purge any legacy static cachedAtsReport so no score appears when no resume is attached
+    localStorage.removeItem("cachedAtsReport");
+  }, []);
+
   const runAtsAnalysis = async (selectedFile: File, roleOverride?: string) => {
     setAtsLoading(true);
     setAtsError(null);
@@ -81,7 +79,6 @@ export default function Upload() {
 
       const res = await api.post<ATSReport>("/resume/ats-score", formData);
       setAtsReport(res.data);
-      localStorage.setItem("cachedAtsReport", JSON.stringify(res.data));
     } catch (err) {
       console.error("ATS SCORE ERROR:", err);
       setAtsError("Could not calculate ATS score. Please verify the backend server is running.");
@@ -117,6 +114,9 @@ export default function Upload() {
 
       await new Promise((resolve) => setTimeout(resolve, 800));
 
+      if (res.data.resume_id) {
+        localStorage.setItem("latestResumeId", String(res.data.resume_id));
+      }
       if (res.data.field) {
         localStorage.setItem("cachedField", res.data.field);
       }
@@ -145,7 +145,7 @@ export default function Upload() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-10">
+    <div className="w-full space-y-8">
       
       {/* Editorial Page Header */}
       <div className="space-y-3 text-left border-b border-border pb-6">
@@ -188,9 +188,12 @@ export default function Upload() {
                   setFile(selected);
                   if (selected) {
                     setErrorMessage(null);
+                    setAtsReport(null);
                     void runAtsAnalysis(selected);
                   } else {
                     setAtsError(null);
+                    setAtsReport(null);
+                    localStorage.removeItem("cachedAtsReport");
                   }
                 }}
               />
@@ -283,14 +286,16 @@ export default function Upload() {
 
             {/* ATS Score & 90+ Improvement Recommendations */}
             <ATSScorePanel
-              report={atsReport}
+              report={file ? atsReport : null}
               loading={atsLoading}
               error={atsError}
               hasFile={Boolean(file)}
               targetRole={targetRole}
               onTargetRoleChange={setTargetRole}
               onAnalyze={() => {
-                if (file) void runAtsAnalysis(file);
+                if (file) {
+                  void runAtsAnalysis(file);
+                }
               }}
             />
 

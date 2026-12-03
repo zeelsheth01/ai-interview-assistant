@@ -210,6 +210,62 @@ async def generate_more_questions(resume_id: int, data: GenerateMoreQuestionsReq
         db.close()
 
 
+@router.get("/resume/{resume_id}/ats-score")
+async def get_resume_ats_score(
+    resume_id: int,
+    target_role: str = Query(default=""),
+):
+    db: Session = SessionLocal()
+    try:
+        resume = db.query(Resume).filter(Resume.id == resume_id).first()
+        if not resume or not resume.file_path or not os.path.exists(resume.file_path):
+            raise HTTPException(
+                status_code=404,
+                detail="Resume not found or PDF file was removed.",
+            )
+
+        resume_text = extract_resume_text(resume.file_path)
+        if not resume_text.strip() and resume.extracted_text:
+            resume_text = resume.extracted_text
+
+        return analyze_resume_ats(
+            resume_text=resume_text,
+            file_name=resume.file_name or "resume.pdf",
+            target_role=target_role.strip(),
+        )
+    finally:
+        db.close()
+
+
+@router.delete("/resume/{resume_id}")
+async def delete_resume(resume_id: int):
+    db: Session = SessionLocal()
+    try:
+        resume = db.query(Resume).filter(Resume.id == resume_id).first()
+        if not resume:
+            raise HTTPException(status_code=404, detail="Resume not found.")
+
+        file_path = resume.file_path
+        db.query(InterviewQuestion).filter(
+            InterviewQuestion.resume_id == resume_id
+        ).delete(synchronize_session=False)
+        db.query(Skill).filter(Skill.resume_id == resume_id).delete(
+            synchronize_session=False
+        )
+        db.delete(resume)
+        db.commit()
+
+        if file_path and os.path.exists(file_path):
+            try:
+                os.remove(file_path)
+            except OSError:
+                pass
+
+        return {"msg": "Resume deleted successfully", "resume_id": resume_id}
+    finally:
+        db.close()
+
+
 @router.get("/resume/{resume_id}")
 async def get_resume(resume_id: int):
     db: Session = SessionLocal()

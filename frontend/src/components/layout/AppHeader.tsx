@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { APP_NAME } from "../../constants/brand";
+import BrandLogo from "../BrandLogo";
 
 export default function AppHeader() {
   const location = useLocation();
@@ -69,13 +70,14 @@ export default function AppHeader() {
       </div>
 
       {/* Main Navigation Row */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div className="w-full px-4 sm:px-8 h-16 flex items-center justify-between">
         {/* Brand Lockup */}
         <div className="flex items-center gap-6">
           <Link
             to="/dashboard"
-            className="flex items-center group focus:outline-none"
+            className="flex items-center gap-2.5 group focus:outline-none"
           >
+            <BrandLogo size={32} />
             <div className="flex flex-col">
               <span className="font-sans text-base font-bold text-ink-primary tracking-tight leading-none">
                 {APP_NAME}

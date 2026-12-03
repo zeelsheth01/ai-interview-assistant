@@ -96,7 +96,7 @@ export default function MockInterviewReportPage() {
   const assessedCategories = Object.entries(report.category_scores || {});
 
   return (
-    <div className="space-y-10 animate-fade-in text-ink-primary font-sans max-w-5xl mx-auto pb-16 print:p-0 print:m-0 print:max-w-none">
+    <div className="w-full space-y-8 animate-fade-in text-ink-primary font-sans pb-16 print:p-0 print:m-0 print:max-w-none">
       
       {/* Top Breadcrumb & Print Action */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4 print:hidden">

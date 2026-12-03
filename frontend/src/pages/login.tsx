@@ -5,6 +5,7 @@ import { Icon } from "@iconify/react";
 import api from "../api/api";
 import { GoogleLogin } from "@react-oauth/google";
 import { APP_NAME } from "../constants/brand";
+import BrandLogo from "../components/BrandLogo";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -88,7 +89,8 @@ export default function Login() {
         
         {/* Brand Header Lockup */}
         <div className="text-center space-y-3">
-          <Link to="/" className="inline-flex items-center group">
+          <Link to="/" className="inline-flex items-center gap-2.5 group">
+            <BrandLogo size={30} />
             <span className="font-sans text-xl font-bold text-ink-primary tracking-tight">
               {APP_NAME}
             </span>

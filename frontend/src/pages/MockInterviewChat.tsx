@@ -274,7 +274,7 @@ export default function MockInterviewChat() {
   const activeTurn = turns.find((t) => t.candidate_response === null) || turns[turns.length - 1];
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-145px)] sm:h-[calc(100vh-170px)] min-h-[460px] sm:min-h-[560px] w-full max-w-5xl mx-auto font-sans text-ink-primary">
+    <div className="flex flex-col h-[calc(100dvh-145px)] sm:h-[calc(100vh-170px)] min-h-[460px] sm:min-h-[560px] w-full font-sans text-ink-primary">
       {/* Top Utility Ribbon */}
       <div className="bg-surface border border-border rounded-t-lg p-3 sm:p-4 shadow-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">

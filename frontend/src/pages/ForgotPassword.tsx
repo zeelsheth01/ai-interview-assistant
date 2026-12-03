@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Icon } from "@iconify/react";
 import api from "../api/api";
 import { APP_NAME } from "../constants/brand";
+import BrandLogo from "../components/BrandLogo";
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
@@ -82,7 +83,8 @@ export default function ForgotPassword() {
         
         {/* Brand Lockup */}
         <div className="text-center space-y-2">
-          <Link to="/" className="inline-flex items-center group">
+          <Link to="/" className="inline-flex items-center gap-2.5 group">
+            <BrandLogo size={30} />
             <span className="font-sans text-xl font-bold text-ink-primary tracking-tight">
               {APP_NAME}
             </span>

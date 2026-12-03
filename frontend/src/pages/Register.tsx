@@ -5,6 +5,7 @@ import { Icon } from "@iconify/react";
 import api from "../api/api";
 import { GoogleLogin } from "@react-oauth/google";
 import { APP_NAME } from "../constants/brand";
+import BrandLogo from "../components/BrandLogo";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -110,7 +111,8 @@ export default function Register() {
           <div className="lg:col-span-5 bg-surface-subtle p-8 sm:p-10 border-b lg:border-b-0 lg:border-r border-border flex flex-col justify-between space-y-8">
             <div className="space-y-6">
               {/* Brand Header */}
-              <Link to="/" className="inline-flex items-center group">
+              <Link to="/" className="inline-flex items-center gap-2.5 group">
+                <BrandLogo size={30} />
                 <span className="font-sans text-xl font-bold text-ink-primary tracking-tight">
                   {APP_NAME}
                 </span>

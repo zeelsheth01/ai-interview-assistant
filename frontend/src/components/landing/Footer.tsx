@@ -1,14 +1,16 @@
 import { Link } from 'react-router-dom';
 import { APP_NAME } from '../../constants/brand';
+import BrandLogo from '../BrandLogo';
 
 const Footer = () => {
   return (
     <footer className="bg-surface pt-16 pb-12 border-t border-border text-xs text-ink-secondary">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
           {/* Brand info */}
           <div className="md:col-span-1 space-y-3">
-            <Link to="/" className="inline-flex items-center group">
+            <Link to="/" className="inline-flex items-center gap-2.5 group">
+              <BrandLogo size={28} />
               <span className="font-editorial text-lg font-bold text-ink-primary tracking-tight">
                 {APP_NAME}
               </span>

@@ -33,6 +33,17 @@ export default function Dashboard() {
   });
 
   const [activeQuestion, setActiveQuestion] = useState<string>("");
+  const [expandedAnswerQuestion, setExpandedAnswerQuestion] = useState<string | null>(null);
+  const [answersByQuestion, setAnswersByQuestion] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem(`dashboard_answers_${resumeId || "default"}`);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [feedbackByQuestion, setFeedbackByQuestion] = useState<Record<string, string>>({});
+  const [evaluatingQuestion, setEvaluatingQuestion] = useState<string | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [generatingMore, setGeneratingMore] = useState(false);
@@ -101,12 +112,68 @@ export default function Dashboard() {
     fetchQuestions();
   }, [resumeId, initialField, initialQuestions, initialSkills]);
 
-  // Set default active question
+  // Set default active question and open first answer space
   useEffect(() => {
     if (questions.length > 0 && !activeQuestion) {
       setActiveQuestion(questions[0]);
     }
-  }, [questions, activeQuestion]);
+    if (questions.length > 0 && expandedAnswerQuestion === null) {
+      setExpandedAnswerQuestion(questions[0]);
+    }
+  }, [questions, activeQuestion, expandedAnswerQuestion]);
+
+  const handleAnswerChange = (questionText: string, value: string) => {
+    setAnswersByQuestion((prev) => {
+      const next = { ...prev, [questionText]: value };
+      try {
+        localStorage.setItem(`dashboard_answers_${resumeId || "default"}`, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  };
+
+  const handleClearAnswer = (questionText: string) => {
+    setAnswersByQuestion((prev) => {
+      const next = { ...prev };
+      delete next[questionText];
+      try {
+        localStorage.setItem(`dashboard_answers_${resumeId || "default"}`, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+    setFeedbackByQuestion((prev) => {
+      const next = { ...prev };
+      delete next[questionText];
+      return next;
+    });
+  };
+
+  const handleEvaluateAnswer = async (questionText: string) => {
+    const answerText = (answersByQuestion[questionText] || "").trim();
+    if (!answerText || evaluatingQuestion) return;
+
+    setEvaluatingQuestion(questionText);
+    try {
+      const evalPrompt = `Evaluate this candidate's interview answer concisely.\n\nCandidate Field: ${resumeField || "General"}\nQuestion: "${questionText}"\nCandidate Answer:\n"${answerText}"\n\nRespond with:\n1. Score out of 10\n2. What worked well\n3. Missing technical/STAR details to improve\n4. One sharper improved closing line.`;
+      const res = await api.post("/ai/chat", { message: evalPrompt });
+      setFeedbackByQuestion((prev) => ({
+        ...prev,
+        [questionText]: res.data.reply || "Evaluation completed.",
+      }));
+    } catch (err) {
+      console.error("ANSWER EVAL ERROR:", err);
+      setFeedbackByQuestion((prev) => ({
+        ...prev,
+        [questionText]: "Could not reach AI evaluator right now. Check backend connection and try again.",
+      }));
+    } finally {
+      setEvaluatingQuestion(null);
+    }
+  };
 
   const handleCopy = (text: string, index: number) => {
     navigator.clipboard.writeText(text);
@@ -428,7 +495,19 @@ export default function Dashboard() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveQuestion(questions[0]);
+                  setExpandedAnswerQuestion(questions[0]);
+                  document.getElementById("question-card-0")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }}
+                className="btn-primary text-xs !min-h-[34px] !px-3"
+              >
+                <Icon icon="solar:chat-round-dots-bold-duotone" className="w-3.5 h-3.5" />
+                <span>Write Answer Below</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setVoiceQuestion(questions[0])}
@@ -443,7 +522,7 @@ export default function Dashboard() {
                   setActiveQuestion(questions[0]);
                   navigate("/workspace", { state: { activeQuestion: questions[0] } });
                 }}
-                className="btn-primary text-xs !min-h-[34px] !px-3"
+                className="btn-secondary text-xs !min-h-[34px] !px-3"
               >
                 <span>Open in Workspace</span>
                 <Icon icon="solar:arrow-right-up-bold-duotone" className="w-3.5 h-3.5" />
@@ -579,13 +658,22 @@ export default function Dashboard() {
             <div className="space-y-3">
               {filteredQuestions.map((q, idx) => {
                 const isActive = activeQuestion === q;
+                const isAnswerOpen = expandedAnswerQuestion === q;
+                const currentAnswer = answersByQuestion[q] || "";
+                const currentFeedback = feedbackByQuestion[q] || "";
+                const isEvaluating = evaluatingQuestion === q;
+                const wordCount = currentAnswer.trim() ? currentAnswer.trim().split(/\s+/).length : 0;
                 const tags = getTagsForQuestion(q);
                 const diff = getDifficulty(q, idx);
 
                 return (
                   <div
+                    id={`question-card-${idx}`}
                     key={idx}
-                    onClick={() => setActiveQuestion(q)}
+                    onClick={() => {
+                      setActiveQuestion(q);
+                      setExpandedAnswerQuestion(q);
+                    }}
                     className={`card-swiss p-5 cursor-pointer text-left transition-all ${
                       isActive
                         ? "border-primary ring-1 ring-primary bg-surface shadow-card"
@@ -594,7 +682,7 @@ export default function Dashboard() {
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="space-y-2 flex-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span
                             className={`font-sans text-[11px] font-semibold px-2 py-0.5 rounded ${
                               isActive
@@ -607,6 +695,12 @@ export default function Dashboard() {
                           <span className="font-sans text-[11px] text-ink-muted">
                             {diff.label}
                           </span>
+                          {currentAnswer.trim().length > 0 && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-success-light text-success">
+                              <Icon icon="solar:check-circle-bold-duotone" className="w-3 h-3" />
+                              <span>Draft Saved ({wordCount}w)</span>
+                            </span>
+                          )}
                         </div>
 
                         <p
@@ -630,7 +724,25 @@ export default function Dashboard() {
                       </div>
 
                       {/* Right Action Icons */}
-                      <div className="flex items-center gap-1 shrink-0 pt-1">
+                      <div className="flex items-center gap-1.5 shrink-0 pt-1">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveQuestion(q);
+                            setExpandedAnswerQuestion(isAnswerOpen ? null : q);
+                          }}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold border transition-colors ${
+                            isAnswerOpen
+                              ? "bg-primary text-white border-primary"
+                              : "bg-surface-subtle text-primary border-primary-border hover:bg-primary-light"
+                          }`}
+                          title={isAnswerOpen ? "Hide answer space" : "Write answer here"}
+                        >
+                          <Icon icon="solar:chat-round-dots-bold-duotone" className="w-3.5 h-3.5" />
+                          <span>{isAnswerOpen ? "Hide" : "Answer"}</span>
+                        </button>
+
                         <button
                           type="button"
                           onClick={(e) => {
@@ -673,6 +785,86 @@ export default function Dashboard() {
                         </button>
                       </div>
                     </div>
+
+                    {/* Inline Answer Space inside the same Question Card */}
+                    {isAnswerOpen && (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="mt-4 pt-4 border-t border-border space-y-3 cursor-default"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+                            <Icon icon="solar:chat-round-dots-bold-duotone" className="w-3.5 h-3.5 text-primary" />
+                            <span>Your Answer Space</span>
+                          </label>
+                          <span className="text-[11px] font-mono text-ink-muted tabular-nums">
+                            {wordCount} {wordCount === 1 ? "word" : "words"}
+                          </span>
+                        </div>
+
+                        <textarea
+                          rows={4}
+                          value={currentAnswer}
+                          onChange={(e) => handleAnswerChange(q, e.target.value)}
+                          placeholder="Write your answer right here (explain Situation, Task, Action, Result, or key technical trade-offs)..."
+                          className="input-field !min-h-[104px] text-xs sm:text-sm leading-relaxed resize-y"
+                        />
+
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void handleEvaluateAnswer(q)}
+                              disabled={!currentAnswer.trim() || isEvaluating}
+                              className="btn-primary text-xs !min-h-[36px] !px-3.5 disabled:opacity-50"
+                            >
+                              {isEvaluating ? (
+                                <>
+                                  <Icon icon="solar:refresh-bold-duotone" className="w-3.5 h-3.5 animate-spin" />
+                                  <span>Evaluating...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Icon icon="solar:stars-bold-duotone" className="w-3.5 h-3.5" />
+                                  <span>Evaluate My Answer</span>
+                                </>
+                              )}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setVoiceQuestion(q)}
+                              className="btn-secondary text-xs !min-h-[36px] !px-3"
+                            >
+                              <Icon icon="solar:microphone-3-bold-duotone" className="w-3.5 h-3.5 text-accent" />
+                              <span>Voice Answer</span>
+                            </button>
+                          </div>
+
+                          {currentAnswer.trim().length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleClearAnswer(q)}
+                              className="text-xs text-ink-muted hover:text-error font-medium px-2 py-1 transition-colors"
+                            >
+                              Clear Draft
+                            </button>
+                          )}
+                        </div>
+
+                        {currentFeedback && (
+                          <div className="p-3.5 rounded-lg bg-surface-subtle border border-primary-border space-y-1.5">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-primary">
+                              <Icon icon="solar:lightbulb-bolt-bold-duotone" className="w-4 h-4" />
+                              <span>AI Evaluation &amp; Feedback</span>
+                            </div>
+                            <p className="text-xs text-ink-primary whitespace-pre-wrap leading-relaxed">
+                              {currentFeedback}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -720,6 +912,8 @@ export default function Dashboard() {
           onClose={() => setVoiceQuestion(null)}
           onComplete={(transcript, metrics) => {
             setActiveQuestion(voiceQuestion);
+            setExpandedAnswerQuestion(voiceQuestion);
+            handleAnswerChange(voiceQuestion, transcript);
             setAnswerDraft({ question: voiceQuestion, transcript, metrics });
             setVoiceQuestion(null);
             if (window.innerWidth < 1024) {

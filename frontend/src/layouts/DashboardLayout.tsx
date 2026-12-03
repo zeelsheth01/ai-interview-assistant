@@ -11,14 +11,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       {/* Editorial App Header */}
       <AppHeader />
 
-      {/* Primary Workspace Frame (12-column Grid Container, max ~1280px) */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 md:py-10">
+      {/* Primary Workspace Frame (Full-Width Responsive Container) */}
+      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 md:py-8">
         {children}
       </main>
 
       {/* Editorial Footer Strip */}
       <footer className="border-t border-border bg-surface py-5 px-4 sm:px-8 mt-auto">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-ink-secondary">
+        <div className="w-full flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-ink-secondary">
           <div className="flex items-center gap-3">
             <span className="font-sans font-bold text-ink-primary">Interview Assistant</span>
             <span className="text-border-strong">/</span>
