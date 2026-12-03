@@ -1,19 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { FcGoogle } from "react-icons/fc";
-import {
-  Mail,
-  Lock,
-  User as UserIcon,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  CheckCircle2,
-  AlertCircle,
-  FileText,
-  ShieldCheck,
-} from "lucide-react";
+import { Icon } from "@iconify/react";
 import api from "../api/api";
 import { GoogleLogin } from "@react-oauth/google";
 import { APP_NAME } from "../constants/brand";
@@ -122,10 +110,7 @@ export default function Register() {
           <div className="lg:col-span-5 bg-surface-subtle p-8 sm:p-10 border-b lg:border-b-0 lg:border-r border-border flex flex-col justify-between space-y-8">
             <div className="space-y-6">
               {/* Brand Header */}
-              <Link to="/" className="flex items-center gap-2.5 group">
-                <span className="w-8 h-8 rounded bg-primary text-black font-sans font-bold text-base flex items-center justify-center">
-                  A
-                </span>
+              <Link to="/" className="inline-flex items-center group">
                 <span className="font-sans text-xl font-bold text-ink-primary tracking-tight">
                   {APP_NAME}
                 </span>
@@ -148,20 +133,20 @@ export default function Register() {
               {/* Architectural Highlights */}
               <div className="space-y-3 pt-2">
                 <div className="flex items-start gap-2.5 text-xs text-ink-primary">
-                  <ShieldCheck className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                  <Icon icon="solar:shield-check-bold-duotone" className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                   <span>Resume data parsed privately without third-party training.</span>
                 </div>
                 <div className="flex items-start gap-2.5 text-xs text-ink-primary">
-                  <FileText className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                  <Icon icon="solar:document-text-bold-duotone" className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                   <span>Curated domain questions matching your declared tech stack.</span>
                 </div>
               </div>
             </div>
 
             {/* Bottom Meta */}
-            <div className="pt-6 border-t border-border flex justify-between items-center text-[10px] font-mono text-ink-muted">
-              <span>PROTOCOL v2.4</span>
-              <span>CONFIDENTIAL</span>
+            <div className="pt-6 border-t border-border flex justify-between items-center text-xs font-sans text-ink-muted">
+              <span>Version 2.4</span>
+              <span>Private &amp; Secure</span>
             </div>
           </div>
 
@@ -186,7 +171,7 @@ export default function Register() {
                     exit={{ opacity: 0, y: -8 }}
                     className="p-3.5 rounded bg-error-light border border-error/20 flex items-start gap-2.5 text-xs text-error font-medium"
                   >
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <Icon icon="solar:danger-circle-bold-duotone" className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{error}</span>
                   </motion.div>
                 )}
@@ -198,7 +183,7 @@ export default function Register() {
                     exit={{ opacity: 0, y: -8 }}
                     className="p-3.5 rounded bg-success-light border border-success/20 flex items-start gap-2.5 text-xs text-success font-medium"
                   >
-                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    <Icon icon="solar:check-circle-bold-duotone" className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{success}</span>
                   </motion.div>
                 )}
@@ -216,7 +201,7 @@ export default function Register() {
                   }}
                   className="w-full min-h-[46px] rounded border border-border bg-surface hover:bg-surface-subtle text-ink-primary text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-3 transition-colors shadow-subtle"
                 >
-                  <FcGoogle className="text-lg" />
+                  <Icon icon="logos:google-icon" className="text-lg" />
                   <span>Continue with Google</span>
                 </button>
 
@@ -232,8 +217,8 @@ export default function Register() {
 
                 <div className="flex items-center gap-3 my-2">
                   <div className="flex-1 h-px bg-border" />
-                  <span className="font-mono text-[10px] text-ink-muted uppercase tracking-wider">
-                    Or Register with Email
+                  <span className="font-sans text-xs text-ink-muted">
+                    Or register with email
                   </span>
                   <div className="flex-1 h-px bg-border" />
                 </div>
@@ -243,11 +228,11 @@ export default function Register() {
               <form onSubmit={handleRegister} className="space-y-4">
                 {/* Full Name */}
                 <div>
-                  <label className="block text-[11px] font-mono font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                  <label className="block text-xs font-sans font-semibold text-ink-secondary mb-1.5">
                     Candidate Full Name
                   </label>
                   <div className="relative">
-                    <UserIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
+                    <Icon icon="solar:user-rounded-bold-duotone" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
                     <input
                       type="text"
                       className="input-field pl-10"
@@ -260,11 +245,11 @@ export default function Register() {
 
                 {/* Email */}
                 <div>
-                  <label className="block text-[11px] font-mono font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                  <label className="block text-xs font-sans font-semibold text-ink-secondary mb-1.5">
                     Email Address <span className="text-error">*</span>
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
+                    <Icon icon="solar:letter-bold-duotone" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
                     <input
                       type="email"
                       required
@@ -278,11 +263,11 @@ export default function Register() {
 
                 {/* Password */}
                 <div>
-                  <label className="block text-[11px] font-mono font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                  <label className="block text-xs font-sans font-semibold text-ink-secondary mb-1.5">
                     Password <span className="text-error">*</span>
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
+                    <Icon icon="solar:lock-password-bold-duotone" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
                     <input
                       type={showPassword ? "text" : "password"}
                       required
@@ -297,18 +282,18 @@ export default function Register() {
                       className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-primary transition-colors"
                       aria-label="Toggle password visibility"
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showPassword ? <Icon icon="solar:eye-bold-duotone-off" className="w-4 h-4" /> : <Icon icon="solar:eye-bold-duotone" className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
 
                 {/* Confirm Password */}
                 <div>
-                  <label className="block text-[11px] font-mono font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                  <label className="block text-xs font-sans font-semibold text-ink-secondary mb-1.5">
                     Confirm Password <span className="text-error">*</span>
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
+                    <Icon icon="solar:lock-password-bold-duotone" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
                     <input
                       type={showConfirmPassword ? "text" : "password"}
                       required
@@ -323,7 +308,7 @@ export default function Register() {
                       className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-primary transition-colors"
                       aria-label="Toggle confirm password visibility"
                     >
-                      {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showConfirmPassword ? <Icon icon="solar:eye-bold-duotone-off" className="w-4 h-4" /> : <Icon icon="solar:eye-bold-duotone" className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
@@ -335,7 +320,7 @@ export default function Register() {
                   className="btn-primary w-full mt-2 text-base font-bold"
                 >
                   <span>{loading ? "Registering Candidate Profile..." : "Register"}</span>
-                  {!loading && <ArrowRight className="w-4 h-4" />}
+                  {!loading && <Icon icon="solar:arrow-right-bold-duotone" className="w-4 h-4" />}
                 </button>
               </form>
 

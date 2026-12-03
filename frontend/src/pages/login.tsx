@@ -1,16 +1,7 @@
 import { useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { FcGoogle } from "react-icons/fc";
-import {
-  Mail,
-  Lock,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  AlertCircle,
-  ShieldCheck,
-} from "lucide-react";
+import { Icon } from "@iconify/react";
 import api from "../api/api";
 import { GoogleLogin } from "@react-oauth/google";
 import { APP_NAME } from "../constants/brand";
@@ -97,10 +88,7 @@ export default function Login() {
         
         {/* Brand Header Lockup */}
         <div className="text-center space-y-3">
-          <Link to="/" className="inline-flex items-center gap-2.5 group">
-            <span className="w-9 h-9 rounded bg-primary text-black font-sans font-bold text-lg flex items-center justify-center group-hover:bg-primary-hover transition-colors">
-              A
-            </span>
+          <Link to="/" className="inline-flex items-center group">
             <span className="font-sans text-xl font-bold text-ink-primary tracking-tight">
               {APP_NAME}
             </span>
@@ -130,7 +118,7 @@ export default function Login() {
                 exit={{ opacity: 0, y: -6 }}
                 className="p-3.5 rounded bg-error-light border border-error/20 flex items-start gap-2.5 text-xs text-error font-medium"
               >
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <Icon icon="solar:danger-circle-bold-duotone" className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </motion.div>
             )}
@@ -140,11 +128,11 @@ export default function Login() {
           <form onSubmit={handleLogin} className="space-y-4">
             {/* Email Address */}
             <div>
-              <label className="block text-[11px] font-mono font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+              <label className="block text-xs font-sans font-semibold text-ink-secondary mb-1.5">
                 Candidate Email
               </label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
+                <Icon icon="solar:letter-bold-duotone" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
                 <input
                   type="email"
                   required
@@ -159,7 +147,7 @@ export default function Login() {
             {/* Password */}
             <div>
               <div className="flex justify-between items-center mb-1.5">
-                <label className="text-[11px] font-mono font-semibold uppercase tracking-wider text-ink-secondary">
+                <label className="text-xs font-sans font-semibold text-ink-secondary">
                   Password
                 </label>
                 <Link
@@ -170,7 +158,7 @@ export default function Login() {
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
+                <Icon icon="solar:lock-password-bold-duotone" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
                 <input
                   type={showPassword ? "text" : "password"}
                   required
@@ -185,7 +173,7 @@ export default function Login() {
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-primary transition-colors"
                   aria-label="Toggle password visibility"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? <Icon icon="solar:eye-bold-duotone-off" className="w-4 h-4" /> : <Icon icon="solar:eye-bold-duotone" className="w-4 h-4" />}
                 </button>
               </div>
             </div>
@@ -197,15 +185,15 @@ export default function Login() {
               className="btn-primary w-full mt-2 text-base font-bold"
             >
               <span>{loading ? "Verifying Credentials..." : "Log In"}</span>
-              {!loading && <ArrowRight className="w-4 h-4" />}
+              {!loading && <Icon icon="solar:arrow-right-bold-duotone" className="w-4 h-4" />}
             </button>
           </form>
 
           {/* Divider */}
           <div className="flex items-center gap-3 my-2">
             <div className="flex-1 h-px bg-border" />
-            <span className="font-mono text-[10px] text-ink-muted uppercase tracking-wider">
-              Or Authenticate with Google
+            <span className="font-sans text-xs text-ink-muted">
+              Or continue with Google
             </span>
             <div className="flex-1 h-px bg-border" />
           </div>
@@ -222,7 +210,7 @@ export default function Login() {
               }}
               className="w-full min-h-[46px] rounded border border-border bg-surface hover:bg-surface-subtle text-ink-primary text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-3 transition-colors shadow-subtle"
             >
-              <FcGoogle className="text-lg" />
+              <Icon icon="logos:google-icon" className="text-lg" />
               <span>Continue with Google</span>
             </button>
 
@@ -249,8 +237,8 @@ export default function Login() {
         </div>
 
         {/* Security Meta Footnote */}
-        <div className="flex items-center justify-center gap-2 text-[11px] font-mono text-ink-muted">
-          <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+        <div className="flex items-center justify-center gap-2 text-xs font-sans text-ink-muted">
+          <Icon icon="solar:shield-check-bold-duotone" className="w-3.5 h-3.5 text-primary" />
           <span>AES-256 Encrypted Session &bull; Token Persistence</span>
         </div>
 

@@ -1,53 +1,53 @@
 /* ==========================================================================
-   CENTRALIZED DESIGN SYSTEM — MODERN OBSIDIAN DARK
-   Typography: Figtree & JetBrains Mono (Typeform / Modern SaaS Aesthetic)
+   CENTRALIZED DESIGN SYSTEM — CLEAN STUDIO LIGHT SAAS (DRIBBBLE WEB UI)
+   Typography: Natural Sans-Serif (Inter / System UI)
    ========================================================================== */
 
 :root {
-  /* Core Master Theme Tokens — Modern Obsidian Dark */
-  --color-background: #09090B;
-  --color-canvas: #09090B;
-  --color-surface: #111114;
-  --color-surface-subtle: #18181B;
-  --color-surface-muted: #202025;
-  --color-surface-elevated: #27272E;
+  /* Core Master Theme Tokens — Calm Light Studio */
+  --color-background: #F8FAFC;
+  --color-canvas: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F1F5F9;
+  --color-surface-muted: #E2E8F0;
+  --color-surface-elevated: #FFFFFF;
 
-  --color-primary-text: #FAFAFA;
-  --color-secondary-text: #A1A1AA;
-  --color-text-muted: #71717A;
-  --color-text-faint: #52525B;
+  --color-primary-text: #0F172A;
+  --color-secondary-text: #475569;
+  --color-text-muted: #64748B;
+  --color-text-faint: #94A3B8;
 
-  /* Primary Accent: Precision Emerald (Linear / Vercel Status) */
-  --color-primary: #10B981;
-  --color-primary-hover: #059669;
-  --color-muted-green: rgba(16, 185, 129, 0.14);
-  --color-primary-border: rgba(16, 185, 129, 0.3);
+  /* Primary Accent: Vibrant Cobalt Blue */
+  --color-primary: #2563EB;
+  --color-primary-hover: #1D4ED8;
+  --color-muted-green: rgba(37, 99, 235, 0.10);
+  --color-primary-border: rgba(37, 99, 235, 0.25);
 
   /* Secondary Accent: Electric Indigo */
-  --color-accent: #6366F1;
-  --color-accent-hover: #4F46E5;
-  --color-accent-light: rgba(99, 102, 241, 0.14);
-  --color-accent-border: rgba(99, 102, 241, 0.35);
+  --color-accent: #4F46E5;
+  --color-accent-hover: #4338CA;
+  --color-accent-light: rgba(79, 70, 229, 0.10);
+  --color-accent-border: rgba(79, 70, 229, 0.25);
 
-  /* Crisp 1px Precision Dark Borders */
-  --color-border: #27272A;
-  --color-border-subtle: #1F1F23;
-  --color-border-strong: #3F3F46;
+  /* Crisp 1px Neutral Borders */
+  --color-border: #E2E8F0;
+  --color-border-subtle: #F1F5F9;
+  --color-border-strong: #CBD5E1;
 
   /* Semantic Feedback Colors */
-  --color-success: #10B981;
-  --color-success-bg: rgba(16, 185, 129, 0.12);
-  --color-warning: #F59E0B;
-  --color-warning-bg: rgba(245, 158, 11, 0.12);
-  --color-error: #EF4444;
-  --color-error-bg: rgba(239, 68, 68, 0.14);
+  --color-success: #059669;
+  --color-success-bg: #ECFDF5;
+  --color-warning: #D97706;
+  --color-warning-bg: #FFFBEB;
+  --color-error: #DC2626;
+  --color-error-bg: #FEF2F2;
 
-  /* Typography: Figtree & JetBrains Mono */
-  --font-sans: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-serif: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-heading: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", "Geist Mono", ui-monospace, monospace;
+  /* Typography: Natural Sans-Serif & System Monospace */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-heading: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Spacing Scale (8px rhythm) */
   --space-1: 0.25rem;  /* 4px */
@@ -61,16 +61,16 @@
   --space-12: 3rem;    /* 48px */
   --space-16: 4rem;    /* 64px */
 
-  /* Border Radii (Swiss restraint: 6-10px) */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
+  /* Border Radii (Modern SaaS Softness) */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
-  /* Shadows (Dark tactile depth) */
-  --shadow-subtle: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --shadow-card: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
-  --shadow-elevated: 0 20px 40px -8px rgba(0, 0, 0, 0.7), 0 8px 16px -4px rgba(0, 0, 0, 0.4);
+  /* Shadows (Airy Studio Depth) */
+  --shadow-subtle: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 1px 3px 0 rgba(15, 23, 42, 0.04);
+  --shadow-elevated: 0 20px 40px -12px rgba(15, 23, 42, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
 }
 
 /* Tabular numerals for statistics & metrics */
@@ -79,69 +79,69 @@
   font-feature-settings: "tnum" 1;
 }
 
-/* Editorial / Hero Headings */
+/* Headings */
 .font-editorial {
   font-family: var(--font-heading);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 
 /* Metadata Label */
 .editorial-meta {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.12em;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--color-secondary-text);
   font-weight: 600;
 }
 
-/* Button System — High-Visibility Obsidian Action */
+/* Button System — Clean SaaS Primary Action */
 .btn-primary {
-  min-height: 48px;
-  background-color: #10B981;
-  color: #09090B;
-  border: 1px solid #10B981;
-  border-radius: var(--radius-lg);
-  padding: 0.75rem 1.5rem;
+  min-height: 46px;
+  background-color: #2563EB;
+  color: #FFFFFF;
+  border: 1px solid #2563EB;
+  border-radius: var(--radius-md);
+  padding: 0.6875rem 1.375rem;
   font-family: var(--font-sans);
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.28);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
   cursor: pointer;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: #059669;
-  border-color: #059669;
+  background-color: #1D4ED8;
+  border-color: #1D4ED8;
   color: #FFFFFF;
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.42);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
 }
 
 .btn-primary:disabled {
-  opacity: 0.55;
-  background-color: #27272A;
-  color: #71717A;
-  border-color: #27272A;
+  opacity: 0.6;
+  background-color: #E2E8F0;
+  color: #94A3B8;
+  border-color: #E2E8F0;
   cursor: not-allowed;
   transform: none;
   box-shadow: none;
 }
 
 .btn-secondary {
-  min-height: 44px;
-  background-color: var(--color-surface-subtle);
+  min-height: 42px;
+  background-color: var(--color-surface);
   color: var(--color-primary-text);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 0.625rem 1.25rem;
+  border-radius: var(--radius-md);
+  padding: 0.5625rem 1.125rem;
   font-family: var(--font-sans);
   font-size: 0.875rem;
   font-weight: 500;
@@ -155,24 +155,24 @@
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background-color: var(--color-surface-muted);
+  background-color: var(--color-surface-subtle);
   border-color: var(--color-border-strong);
-  color: #FFFFFF;
+  color: var(--color-primary-text);
 }
 
 .btn-secondary:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* Input System: 48px height, dark surface, precision border, emerald focus */
+/* Input System */
 .input-field {
   width: 100%;
-  min-height: 46px;
+  min-height: 44px;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  padding: 0.6875rem 0.9375rem;
   font-family: var(--font-sans);
   font-size: 0.875rem;
   color: var(--color-primary-text);
@@ -182,14 +182,14 @@
 
 .input-field:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px var(--color-muted-green);
+  box-shadow: 0 0 0 3px var(--color-muted-green);
 }
 
 .input-field::placeholder {
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
 }
 
-/* Swiss / Obsidian Structural Card */
+/* Clean Structural Bento Card */
 .card-swiss {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);

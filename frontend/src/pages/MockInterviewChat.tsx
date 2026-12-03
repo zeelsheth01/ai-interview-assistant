@@ -1,21 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import {
-  Clock,
-  Send,
-  Award,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  Check,
-  Mic,
-  MicOff,
-  Loader2,
-  AlertCircle,
-  HelpCircle,
-  X,
-} from "lucide-react";
+import { Icon } from "@iconify/react";
 import {
   mockInterviewApi,
   type MockInterviewSession,
@@ -277,7 +262,7 @@ export default function MockInterviewChat() {
   if (loading) {
     return (
       <div className="py-24 flex flex-col items-center justify-center space-y-4 text-ink-secondary">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <Icon icon="solar:refresh-bold-duotone" className="w-8 h-8 animate-spin text-primary" />
         <p className="text-xs font-mono uppercase tracking-widest text-ink-muted">
           Connecting to Mock Interview Chamber...
         </p>
@@ -289,49 +274,49 @@ export default function MockInterviewChat() {
   const activeTurn = turns.find((t) => t.candidate_response === null) || turns[turns.length - 1];
 
   return (
-    <div className="flex flex-col h-[calc(100vh-130px)] min-h-[600px] max-w-5xl mx-auto font-sans text-ink-primary">
+    <div className="flex flex-col h-[calc(100dvh-145px)] sm:h-[calc(100vh-170px)] min-h-[460px] sm:min-h-[560px] w-full max-w-5xl mx-auto font-sans text-ink-primary">
       {/* Top Utility Ribbon */}
-      <div className="bg-surface border border-border rounded-t-lg p-4 shadow-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded bg-primary text-white font-bold text-xs flex items-center justify-center font-mono">
+      <div className="bg-surface border border-border rounded-t-lg p-3 sm:p-4 shadow-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-8 h-8 rounded bg-primary text-white font-bold text-xs flex items-center justify-center shrink-0">
             AI
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-xs text-ink-primary">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="font-semibold text-xs sm:text-sm text-ink-primary truncate">
                 {session?.job_role || "Technical Candidate"}
               </span>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-surface-subtle border border-border text-primary font-medium">
+              <span className="px-2 py-0.5 rounded text-[10px] font-sans bg-surface-subtle border border-border text-primary font-medium shrink-0">
                 {session?.difficulty || "Adaptive"}
               </span>
             </div>
-            <p className="text-[11px] text-ink-secondary font-mono">
+            <p className="text-[11px] text-ink-secondary font-sans truncate">
               Session #{sessionId?.slice(0, 8)} &bull; {session?.interview_type}
             </p>
           </div>
         </div>
 
         {/* Timer, Turn Badge & Conclude Button */}
-        <div className="flex items-center gap-4 self-end sm:self-center">
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-4 w-full sm:w-auto">
           {/* Turn Tracker */}
-          <div className="text-right hidden sm:block">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-ink-muted block">
+          <div className="text-right hidden md:block">
+            <span className="text-[10px] font-sans uppercase tracking-wider text-ink-muted block">
               Active Turn
             </span>
-            <span className="font-mono text-xs font-semibold text-ink-primary">
+            <span className="font-sans text-xs font-semibold text-ink-primary tabular-nums">
               Question {activeTurn?.turn_number || 1}
             </span>
           </div>
 
           {/* Countdown Clock */}
           <div
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-mono font-semibold transition-colors ${
+            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded border text-xs font-sans font-semibold tabular-nums transition-colors ${
               isLowTime
                 ? "bg-error-subtle border-error text-error animate-pulse"
                 : "bg-surface-subtle border-border text-ink-primary"
             }`}
           >
-            <Clock className="w-3.5 h-3.5" />
+            <Icon icon="solar:clock-circle-bold-duotone" className="w-3.5 h-3.5 shrink-0" />
             <span>{formatTime(remainingSeconds)}</span>
           </div>
 
@@ -339,18 +324,18 @@ export default function MockInterviewChat() {
           <button
             type="button"
             onClick={() => setShowEndModal(true)}
-            className="btn-secondary text-xs !min-h-[36px] !px-3 font-semibold text-error hover:border-error"
+            className="btn-secondary text-xs !min-h-[36px] !px-3 font-semibold text-error hover:border-error shrink-0"
           >
-            Conclude & Evaluate
+            Conclude &amp; Evaluate
           </button>
         </div>
       </div>
 
       {/* Main Conversation Stream */}
-      <div className="flex-1 bg-canvas border-x border-border overflow-y-auto p-4 sm:p-6 space-y-6 scrollbar-editorial">
+      <div className="flex-1 min-h-0 bg-canvas border-x border-border overflow-y-auto p-3 sm:p-6 space-y-4 sm:space-y-6 scrollbar-editorial">
         {errorMessage && (
           <div className="p-3.5 rounded bg-error-subtle border border-error/30 text-error flex items-start gap-2.5 text-xs">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <Icon icon="solar:danger-circle-bold-duotone" className="w-4 h-4 shrink-0 mt-0.5" />
             <div className="flex-1">
               <p className="font-semibold">Notice</p>
               <p>{errorMessage}</p>
@@ -360,7 +345,7 @@ export default function MockInterviewChat() {
               onClick={() => setErrorMessage(null)}
               className="text-error hover:opacity-70"
             >
-              <X className="w-3.5 h-3.5" />
+              <Icon icon="solar:close-circle-bold-duotone" className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
@@ -373,29 +358,29 @@ export default function MockInterviewChat() {
           return (
             <div key={turn.id || turn.turn_number} className="space-y-4 animate-fade-in">
               {/* Interviewer Message Card */}
-              <div className="flex items-start gap-3 max-w-3xl">
-                <div className="w-7 h-7 rounded bg-primary text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-1 font-mono">
+              <div className="flex items-start gap-2.5 sm:gap-3 max-w-full sm:max-w-3xl">
+                <div className="hidden sm:flex w-7 h-7 rounded bg-primary text-white text-[11px] font-bold items-center justify-center shrink-0 mt-1">
                   AI
                 </div>
-                <div className="flex-1 space-y-2">
+                <div className="flex-1 min-w-0 space-y-1.5 sm:space-y-2">
                   {/* Category & Turn Metadata */}
-                  <div className="flex items-center justify-between">
-                    <span className="editorial-meta text-primary text-[10px]">
-                      TURN #{turn.turn_number} &bull; {turn.category.toUpperCase()}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="editorial-meta text-primary text-[11px] truncate">
+                      Turn #{turn.turn_number} &bull; {turn.category}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleCopyText(turn.question, turn.turn_number)}
-                      className="text-ink-muted hover:text-ink-primary p-1 rounded transition-colors text-[10px] flex items-center gap-1 font-mono"
+                      className="text-ink-muted hover:text-ink-primary p-1 rounded transition-colors text-[11px] flex items-center gap-1 shrink-0"
                     >
                       {copiedTurnId === turn.turn_number ? (
                         <>
-                          <Check className="w-3 h-3 text-primary" />
+                          <Icon icon="solar:check-circle-bold-duotone" className="w-3 h-3 text-primary" />
                           <span>Copied</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3 h-3" />
+                          <Icon icon="solar:copy-bold-duotone" className="w-3 h-3" />
                           <span>Copy</span>
                         </>
                       )}
@@ -403,8 +388,8 @@ export default function MockInterviewChat() {
                   </div>
 
                   {/* Question Box */}
-                  <div className="card-swiss bg-surface p-4 sm:p-5 shadow-subtle border-border space-y-2">
-                    <p className="text-sm sm:text-base font-medium text-ink-primary leading-relaxed whitespace-pre-line">
+                  <div className="card-swiss bg-surface p-3.5 sm:p-5 shadow-subtle border-border space-y-2">
+                    <p className="text-xs sm:text-base font-medium text-ink-primary leading-relaxed whitespace-pre-line break-words">
                       {turn.question}
                     </p>
                   </div>
@@ -413,16 +398,16 @@ export default function MockInterviewChat() {
 
               {/* Candidate Response Card if answered */}
               {isAnswered && (
-                <div className="flex items-start gap-3 max-w-3xl ml-auto flex-row-reverse">
-                  <div className="w-7 h-7 rounded bg-ink-primary text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-1 font-mono">
+                <div className="flex items-start gap-2.5 sm:gap-3 max-w-full sm:max-w-3xl ml-auto flex-row-reverse">
+                  <div className="hidden sm:flex w-7 h-7 rounded bg-ink-primary text-canvas text-[10px] font-bold items-center justify-center shrink-0 mt-1">
                     YOU
                   </div>
-                  <div className="flex-1 space-y-2 text-right">
-                    <span className="editorial-meta text-ink-muted text-[10px]">
-                      CANDIDATE RESPONSE
+                  <div className="flex-1 min-w-0 space-y-1.5 sm:space-y-2 text-right">
+                    <span className="editorial-meta text-ink-muted text-[11px]">
+                      Candidate Response
                     </span>
-                    <div className="card-swiss bg-surface p-4 sm:p-5 shadow-subtle border-primary-border text-left space-y-3">
-                      <p className="text-xs sm:text-sm text-ink-primary leading-relaxed whitespace-pre-wrap">
+                    <div className="card-swiss bg-surface p-3.5 sm:p-5 shadow-subtle border-primary-border text-left space-y-3">
+                      <p className="text-xs sm:text-sm text-ink-primary leading-relaxed whitespace-pre-wrap break-words">
                         {turn.candidate_response}
                       </p>
 
@@ -434,10 +419,10 @@ export default function MockInterviewChat() {
                             onClick={() =>
                               setExpandedFeedbackTurn(isExpanded ? null : turn.turn_number)
                             }
-                            className="w-full flex items-center justify-between text-xs text-ink-secondary hover:text-ink-primary font-mono py-1"
+                            className="w-full flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary hover:text-ink-primary py-1"
                           >
                             <span className="flex items-center gap-1.5">
-                              <Award className="w-3.5 h-3.5 text-primary" />
+                              <Icon icon="solar:cup-star-bold-duotone" className="w-3.5 h-3.5 text-primary" />
                               <span className="font-semibold">Technical Evaluation:</span>
                               <span
                                 className={`font-bold px-1.5 py-0.5 rounded text-[11px] ${
@@ -453,7 +438,7 @@ export default function MockInterviewChat() {
                             </span>
                             <span className="flex items-center gap-1 text-[11px] text-primary font-sans font-semibold">
                               {isExpanded ? "Hide Feedback" : "Inspect Feedback"}
-                              {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                              {isExpanded ? <Icon icon="solar:alt-arrow-up-bold-duotone" className="w-3.5 h-3.5" /> : <Icon icon="solar:alt-arrow-down-bold-duotone" className="w-3.5 h-3.5" />}
                             </span>
                           </button>
 
@@ -524,7 +509,7 @@ export default function MockInterviewChat() {
               AI
             </div>
             <div className="card-swiss bg-surface p-4 shadow-subtle border-border flex items-center gap-3">
-              <Loader2 className="w-4 h-4 animate-spin text-primary" />
+              <Icon icon="solar:refresh-bold-duotone" className="w-4 h-4 animate-spin text-primary" />
               <div className="space-y-0.5">
                 <p className="text-xs font-semibold text-ink-primary">
                   Evaluating response depth...
@@ -541,38 +526,51 @@ export default function MockInterviewChat() {
       </div>
 
       {/* Bottom Answer Input Dock */}
-      <div className="bg-surface border border-border rounded-b-lg p-3 sm:p-4 shadow-subtle shrink-0 space-y-2">
-        <div className="relative">
-          <textarea
-            ref={textareaRef}
-            rows={3}
-            value={candidateInput}
-            onChange={(e) => setCandidateInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                handleSendMessage();
-              }
-            }}
-            placeholder="Type your structured answer here (e.g. explain your approach, architecture, metrics, and error handling)..."
-            disabled={submitting}
-            className="input-field w-full text-xs sm:text-sm resize-none pr-24 py-3 leading-relaxed scrollbar-editorial"
-          />
+      <div className="bg-surface border border-border rounded-b-lg p-3 sm:p-4 shadow-subtle shrink-0 space-y-2.5">
+        <textarea
+          ref={textareaRef}
+          rows={3}
+          value={candidateInput}
+          onChange={(e) => setCandidateInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              handleSendMessage();
+            }
+          }}
+          placeholder="Type your structured answer here (e.g. explain your approach, architecture, metrics, and error handling)..."
+          disabled={submitting}
+          className="input-field w-full text-xs sm:text-sm resize-none p-3 leading-relaxed scrollbar-editorial"
+        />
 
-          {/* Action buttons inside textarea dock */}
-          <div className="absolute right-2.5 bottom-3 flex items-center gap-2">
+        {/* Input Bar Footer & Action Buttons */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-2 text-[11px] text-ink-muted font-sans tabular-nums">
+            <span>Words: {candidateInput.trim() ? candidateInput.trim().split(/\s+/).length : 0}</span>
+            <span className="hidden sm:inline">&bull;</span>
+            <span className="hidden sm:inline">Enter to submit, Shift + Enter for new line</span>
+            {isRecording && (
+              <span className="text-error font-semibold flex items-center gap-1 animate-pulse">
+                <span className="w-1.5 h-1.5 rounded-full bg-error" />
+                Listening...
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 ml-auto">
             {/* Mic Toggle */}
             <button
               type="button"
               onClick={toggleRecording}
               title={isRecording ? "Stop recording speech" : "Speak your response"}
-              className={`p-2 rounded border text-xs transition-colors ${
+              aria-label={isRecording ? "Stop recording speech" : "Speak your response"}
+              className={`p-2 rounded border text-xs transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center ${
                 isRecording
                   ? "bg-error text-white border-error animate-pulse"
                   : "bg-surface-subtle border-border text-ink-secondary hover:text-ink-primary"
               }`}
             >
-              {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              {isRecording ? <Icon icon="solar:microphone-3-bold-duotone-off" className="w-4 h-4" /> : <Icon icon="solar:microphone-3-bold-duotone" className="w-4 h-4" />}
             </button>
 
             {/* Send Button */}
@@ -580,33 +578,18 @@ export default function MockInterviewChat() {
               type="button"
               onClick={handleSendMessage}
               disabled={!candidateInput.trim() || submitting}
-              className="btn-primary text-xs !min-h-[36px] !px-3.5 flex items-center gap-1.5 shadow-subtle"
+              className="btn-primary text-xs !min-h-[38px] !px-3.5 flex items-center gap-1.5 shadow-subtle"
             >
               {submitting ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Icon icon="solar:refresh-bold-duotone" className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <>
                   <span>Send</span>
-                  <Send className="w-3.5 h-3.5" />
+                  <Icon icon="solar:plain-2-bold-duotone" className="w-3.5 h-3.5" />
                 </>
               )}
             </button>
           </div>
-        </div>
-
-        {/* Input Bar Footer */}
-        <div className="flex items-center justify-between text-[11px] text-ink-muted font-mono px-1">
-          <div className="flex items-center gap-2">
-            <span>Words: {candidateInput.trim() ? candidateInput.trim().split(/\s+/).length : 0}</span>
-            <span>&bull;</span>
-            <span className="hidden sm:inline">Press Enter to submit, Shift + Enter for new line</span>
-          </div>
-          {isRecording && (
-            <span className="text-error font-semibold flex items-center gap-1 animate-pulse">
-              <span className="w-1.5 h-1.5 rounded-full bg-error" />
-              Listening to speech...
-            </span>
-          )}
         </div>
       </div>
 
@@ -616,7 +599,7 @@ export default function MockInterviewChat() {
           <div className="card-swiss bg-surface p-6 sm:p-7 max-w-md w-full shadow-elevated space-y-5">
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-full bg-primary-light flex items-center justify-center text-primary shrink-0">
-                <HelpCircle className="w-5 h-5" />
+                <Icon icon="solar:question-circle-bold-duotone" className="w-5 h-5" />
               </div>
               <div>
                 <h3 className="font-editorial text-xl font-semibold text-ink-primary">
@@ -631,7 +614,7 @@ export default function MockInterviewChat() {
 
             <div className="p-3 rounded bg-surface-subtle border border-border text-[11px] text-ink-secondary leading-relaxed space-y-1">
               <p className="font-semibold text-ink-primary flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> What happens next:
+                <Icon icon="solar:check-circle-bold-duotone" className="w-3.5 h-3.5 text-primary" /> What happens next:
               </p>
               <p>&bull; Comprehensive overall score out of 100.</p>
               <p>&bull; Category-wise scores for assessed domains.</p>
@@ -656,7 +639,7 @@ export default function MockInterviewChat() {
               >
                 {completing ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Icon icon="solar:refresh-bold-duotone" className="w-3.5 h-3.5 animate-spin" />
                     <span>Synthesizing Report...</span>
                   </>
                 ) : (

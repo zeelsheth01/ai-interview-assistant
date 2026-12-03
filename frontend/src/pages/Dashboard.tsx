@@ -1,17 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
-import {
-  Copy,
-  Check,
-  HelpCircle,
-  ArrowUpRight,
-  ArrowRight,
-  Mic,
-  Search,
-  FileText,
-  Code2,
-  Sparkles,
-} from "lucide-react";
+import { Icon } from "@iconify/react";
 import AIChat from "../components/AIChat";
 import VoiceInterviewModal, { type SpeechMetrics } from "../components/VoiceInterviewModal";
 import api from "../api/api";
@@ -22,8 +11,14 @@ export default function Dashboard() {
 
   // Retrieve resume state from route or localStorage
   const resumeId = location.state?.resumeId || localStorage.getItem("latestResumeId");
+  const initialField = location.state?.field;
   const initialQuestions = location.state?.questions;
   const initialSkills = location.state?.skills;
+
+  const [resumeField, setResumeField] = useState<string>(() => {
+    if (initialField) return initialField;
+    return localStorage.getItem("cachedField") || "";
+  });
 
   const [questions, setQuestions] = useState<string[]>(() => {
     if (initialQuestions && initialQuestions.length > 0) return initialQuestions;
@@ -40,6 +35,10 @@ export default function Dashboard() {
   const [activeQuestion, setActiveQuestion] = useState<string>("");
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
+  const [generatingMore, setGeneratingMore] = useState(false);
+  const [moreCount, setMoreCount] = useState(10);
+  const [focusTopic, setFocusTopic] = useState("");
+  const [generationNotice, setGenerationNotice] = useState("");
   const [voiceQuestion, setVoiceQuestion] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -65,6 +64,9 @@ export default function Dashboard() {
       if (initialSkills) {
         localStorage.setItem("cachedSkills", JSON.stringify(initialSkills));
       }
+      if (initialField) {
+        localStorage.setItem("cachedField", initialField);
+      }
       setActiveQuestion(initialQuestions[0]);
       return;
     }
@@ -75,11 +77,16 @@ export default function Dashboard() {
         const res = await api.get(`/resume/${resumeId}`);
         const fetchedQuestions = res.data.questions || [];
         const fetchedSkills = res.data.skills || [];
+        const fetchedField = res.data.field || "";
 
         setQuestions(fetchedQuestions);
         setSkills(fetchedSkills);
+        setResumeField(fetchedField);
         localStorage.setItem("cachedQuestions", JSON.stringify(fetchedQuestions));
         localStorage.setItem("cachedSkills", JSON.stringify(fetchedSkills));
+        if (fetchedField) {
+          localStorage.setItem("cachedField", fetchedField);
+        }
 
         if (fetchedQuestions.length > 0) {
           setActiveQuestion(fetchedQuestions[0]);
@@ -92,7 +99,7 @@ export default function Dashboard() {
     };
 
     fetchQuestions();
-  }, [resumeId, initialQuestions, initialSkills]);
+  }, [resumeId, initialField, initialQuestions, initialSkills]);
 
   // Set default active question
   useEffect(() => {
@@ -107,6 +114,41 @@ export default function Dashboard() {
     setTimeout(() => setCopiedIndex(null), 1500);
   };
 
+  const handleGenerateMore = async () => {
+    if (!resumeId || generatingMore) return;
+    const countToRequest = Math.max(1, Math.min(100, Number(moreCount) || 10));
+    setGeneratingMore(true);
+    setGenerationNotice("");
+    try {
+      const res = await api.post(`/resume/${resumeId}/generate-more`, {
+        count: countToRequest,
+        focus: focusTopic.trim() || undefined,
+      });
+      const updatedQuestions: string[] = res.data.questions || [];
+      const updatedSkills: string[] = res.data.skills || skills;
+      const updatedField: string = res.data.field || resumeField;
+      const addedCount: number = (res.data.new_questions || []).length;
+
+      setQuestions(updatedQuestions);
+      setSkills(updatedSkills);
+      if (updatedField) {
+        setResumeField(updatedField);
+        localStorage.setItem("cachedField", updatedField);
+      }
+      localStorage.setItem("cachedQuestions", JSON.stringify(updatedQuestions));
+      localStorage.setItem("cachedSkills", JSON.stringify(updatedSkills));
+
+      setGenerationNotice(
+        `Added ${addedCount} new ${focusTopic.trim() ? `"${focusTopic.trim()}" ` : ""}questions (Total: ${updatedQuestions.length}).`
+      );
+    } catch (err) {
+      console.error("GENERATE MORE ERROR:", err);
+      setGenerationNotice("Could not generate additional questions right now. Please try again.");
+    } finally {
+      setGeneratingMore(false);
+    }
+  };
+
   const getTagsForQuestion = (q: string) => {
     const qLower = q.toLowerCase();
     const tags: Array<{ label: string; category: string }> = [];
@@ -115,7 +157,6 @@ export default function Dashboard() {
       qLower.includes("react") ||
       qLower.includes("frontend") ||
       qLower.includes("css") ||
-      qLower.includes("js") ||
       qLower.includes("javascript") ||
       qLower.includes("component") ||
       qLower.includes("dom") ||
@@ -129,8 +170,7 @@ export default function Dashboard() {
       qLower.includes("database") ||
       qLower.includes("query") ||
       qLower.includes("mongo") ||
-      qLower.includes("prisma") ||
-      qLower.includes("db")
+      qLower.includes("prisma")
     ) {
       tags.push({ label: "Database", category: "Database" });
     }
@@ -138,7 +178,6 @@ export default function Dashboard() {
       qLower.includes("system") ||
       qLower.includes("architecture") ||
       qLower.includes("scale") ||
-      qLower.includes("design") ||
       qLower.includes("microservices") ||
       qLower.includes("distributed")
     ) {
@@ -150,8 +189,7 @@ export default function Dashboard() {
       qLower.includes("fastapi") ||
       qLower.includes("node") ||
       qLower.includes("backend") ||
-      qLower.includes("api") ||
-      qLower.includes("server")
+      qLower.includes("api")
     ) {
       tags.push({ label: "Backend", category: "Backend" });
     }
@@ -164,8 +202,70 @@ export default function Dashboard() {
     ) {
       tags.push({ label: "DevOps", category: "DevOps" });
     }
+    if (
+      qLower.includes("finance") ||
+      qLower.includes("financial") ||
+      qLower.includes("accounting") ||
+      qLower.includes("balance sheet") ||
+      qLower.includes("valuation") ||
+      qLower.includes("dcf") ||
+      qLower.includes("tally") ||
+      qLower.includes("profit") ||
+      qLower.includes("budget") ||
+      qLower.includes("audit")
+    ) {
+      tags.push({ label: "Finance", category: "Finance" });
+    }
+    if (
+      qLower.includes("marketing") ||
+      qLower.includes("seo") ||
+      qLower.includes("brand") ||
+      qLower.includes("campaign") ||
+      qLower.includes("sales") ||
+      qLower.includes("crm") ||
+      qLower.includes("customer") ||
+      qLower.includes("roas")
+    ) {
+      tags.push({ label: "Marketing & Sales", category: "Marketing & Sales" });
+    }
+    if (
+      qLower.includes("hr") ||
+      qLower.includes("recruitment") ||
+      qLower.includes("hiring") ||
+      qLower.includes("onboarding") ||
+      qLower.includes("employee") ||
+      qLower.includes("stakeholder") ||
+      qLower.includes("team") ||
+      qLower.includes("conflict") ||
+      qLower.includes("star")
+    ) {
+      tags.push({ label: "HR & Behavioral", category: "HR & Behavioral" });
+    }
+    if (
+      qLower.includes("strategy") ||
+      qLower.includes("business") ||
+      qLower.includes("mba") ||
+      qLower.includes("bba") ||
+      qLower.includes("operations") ||
+      qLower.includes("supply chain") ||
+      qLower.includes("kpi") ||
+      qLower.includes("swot") ||
+      qLower.includes("market")
+    ) {
+      tags.push({ label: "Business & Strategy", category: "Business & Strategy" });
+    }
+    if (
+      qLower.includes("analytics") ||
+      qLower.includes("power bi") ||
+      qLower.includes("tableau") ||
+      qLower.includes("machine learning") ||
+      qLower.includes("excel") ||
+      qLower.includes("statistics")
+    ) {
+      tags.push({ label: "Data & Analytics", category: "Data & Analytics" });
+    }
     if (tags.length === 0) {
-      tags.push({ label: "Core Technical", category: "Core Technical" });
+      tags.push({ label: "Core Domain", category: "Core Domain" });
     }
     return tags;
   };
@@ -198,7 +298,13 @@ export default function Dashboard() {
     });
   }, [questions, searchQuery, selectedCategory]);
 
-  const categories = ["All", "Frontend", "Backend", "Database", "System Design", "DevOps", "Core Technical"];
+  const categories = useMemo(() => {
+    const found = new Set<string>();
+    questions.forEach((q) => {
+      getTagsForQuestion(q).forEach((t) => found.add(t.category));
+    });
+    return ["All", ...Array.from(found)];
+  }, [questions]);
 
   return (
     <div className="space-y-8 font-sans">
@@ -206,7 +312,7 @@ export default function Dashboard() {
       {/* Editorial Welcome Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-border">
         <div className="space-y-2 text-left">
-          <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-widest text-primary">
+          <div className="inline-flex items-center gap-2 text-xs font-sans font-medium text-primary">
             <span className="w-1.5 h-1.5 rounded-full bg-primary" />
             <span>Candidate Preparation Suite &bull; {userName}</span>
           </div>
@@ -214,7 +320,7 @@ export default function Dashboard() {
             Your interview preparation.
           </h1>
           <p className="font-sans text-xs sm:text-sm text-ink-secondary max-w-xl">
-            Questions built around your declared experience, projects, and demonstrated technical stack.
+            Unlimited interview questions tailored to your uploaded resume, degree, and field{resumeField ? ` (${resumeField})` : ""}.
           </p>
         </div>
 
@@ -224,22 +330,22 @@ export default function Dashboard() {
             to="/upload"
             className="btn-secondary text-xs !min-h-[40px] !px-3"
           >
-            <FileText className="w-3.5 h-3.5" />
+            <Icon icon="solar:document-text-bold-duotone" className="w-3.5 h-3.5" />
             <span>Re-analyze Resume</span>
           </Link>
           <Link
             to="/mock-interview"
             className="btn-primary text-xs !min-h-[40px] !px-3 shadow-subtle flex items-center gap-1.5"
           >
-            <Sparkles className="w-3.5 h-3.5 text-accent" />
+            <Icon icon="solar:stars-bold-duotone" className="w-3.5 h-3.5 text-white" />
             <span>Mock Interview Chamber</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <Icon icon="solar:arrow-right-up-bold-duotone" className="w-3.5 h-3.5" />
           </Link>
           <Link
             to="/workspace"
             className="btn-secondary text-xs !min-h-[40px] !px-3"
           >
-            <Code2 className="w-3.5 h-3.5" />
+            <Icon icon="solar:code-square-bold-duotone" className="w-3.5 h-3.5" />
             <span>Practice Workspace</span>
           </Link>
         </div>
@@ -262,30 +368,30 @@ export default function Dashboard() {
 
         <div className="card-swiss bg-surface p-4 sm:p-5 space-y-1">
           <span className="editorial-meta text-ink-muted block">SYLLABUS VOLUME</span>
-          <span className="font-mono text-2xl font-bold text-ink-primary tabular-nums block">
+          <span className="font-sans text-2xl font-bold text-ink-primary tabular-nums block">
             {questions.length}
           </span>
-          <span className="font-mono text-[10px] text-ink-secondary block">
+          <span className="font-sans text-xs text-ink-secondary block">
             Tailored challenges
           </span>
         </div>
 
         <div className="card-swiss bg-surface p-4 sm:p-5 space-y-1">
-          <span className="editorial-meta text-ink-muted block">PARSED SKILLS</span>
-          <span className="font-mono text-2xl font-bold text-primary tabular-nums block">
-            {skills.length > 0 ? skills.length : "12"}
+          <span className="editorial-meta text-ink-muted block">DETECTED FIELD</span>
+          <span className="font-sans text-sm sm:text-base font-bold text-ink-primary block truncate">
+            {resumeField || (questions.length > 0 ? "Multi-Disciplinary" : "Pending")}
           </span>
-          <span className="font-mono text-[10px] text-ink-secondary block truncate">
-            {skills.slice(0, 3).join(", ") || "Full-stack focus"}
+          <span className="font-sans text-xs text-ink-secondary block truncate">
+            {skills.length > 0 ? `${skills.length} skills extracted` : "Any degree or role"}
           </span>
         </div>
 
         <div className="card-swiss bg-surface p-4 sm:p-5 space-y-1">
           <span className="editorial-meta text-ink-muted block">ESTIMATED PREP</span>
-          <span className="font-mono text-2xl font-bold text-accent tabular-nums block">
+          <span className="font-sans text-2xl font-bold text-accent tabular-nums block">
             {Math.max(15, questions.length * 3)}m
           </span>
-          <span className="font-mono text-[10px] text-ink-secondary block">
+          <span className="font-sans text-xs text-ink-secondary block">
             Target review duration
           </span>
         </div>
@@ -328,7 +434,7 @@ export default function Dashboard() {
                 onClick={() => setVoiceQuestion(questions[0])}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-border bg-surface text-xs font-semibold text-ink-primary hover:border-primary transition-colors"
               >
-                <Mic className="w-3.5 h-3.5 text-accent" />
+                <Icon icon="solar:microphone-3-bold-duotone" className="w-3.5 h-3.5 text-accent" />
                 <span>Practice Verbally</span>
               </button>
               <button
@@ -340,24 +446,93 @@ export default function Dashboard() {
                 className="btn-primary text-xs !min-h-[34px] !px-3"
               >
                 <span>Open in Workspace</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
+                <Icon icon="solar:arrow-right-up-bold-duotone" className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
         </div>
       )}
 
+      {/* Unlimited Question Generator Controls */}
+      {resumeId && (
+        <div className="card-swiss bg-surface p-4 sm:p-5 border border-border space-y-3 text-left">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <span className="editorial-meta text-primary block">UNLIMITED QUESTION GENERATOR</span>
+              <p className="text-xs text-ink-secondary">
+                Generate as many fresh, non-duplicate questions as you want from your uploaded resume across any topic.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={focusTopic}
+                onChange={(e) => setFocusTopic(e.target.value)}
+                placeholder="Optional focus (e.g. Case Studies, Finance, HR, React)"
+                className="input-field !min-h-[38px] !py-1.5 text-xs w-full sm:w-64"
+              />
+              <select
+                value={moreCount}
+                onChange={(e) => setMoreCount(Number(e.target.value))}
+                aria-label="Number of additional questions"
+                className="input-field !min-h-[38px] !py-1.5 text-xs w-28 cursor-pointer"
+              >
+                <option value={5}>+5 Qs</option>
+                <option value={10}>+10 Qs</option>
+                <option value={20}>+20 Qs</option>
+                <option value={30}>+30 Qs</option>
+                <option value={50}>+50 Qs</option>
+              </select>
+              <button
+                type="button"
+                onClick={handleGenerateMore}
+                disabled={generatingMore}
+                className="btn-primary text-xs !min-h-[38px] !px-4 shrink-0"
+              >
+                {generatingMore ? (
+                  <>
+                    <Icon icon="solar:refresh-bold-duotone" className="w-3.5 h-3.5 animate-spin" />
+                    <span>Generating...</span>
+                  </>
+                ) : (
+                  <>
+                    <Icon icon="solar:add-circle-bold-duotone" className="w-3.5 h-3.5" />
+                    <span>Generate More</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {generationNotice && (
+            <p className="text-xs text-primary font-medium">{generationNotice}</p>
+          )}
+        </div>
+      )}
+
       {/* Main 12-Column Split: Syllabus & Search (7 Cols) vs Live AI Coach (5 Cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="lg:hidden flex justify-end">
+        <button
+          type="button"
+          onClick={() => document.getElementById("ai-coach-panel")?.scrollIntoView({ behavior: "smooth" })}
+          className="btn-secondary text-xs !min-h-[38px] !px-3.5"
+        >
+          <Icon icon="solar:chat-round-dots-bold-duotone" className="w-3.5 h-3.5 text-primary" />
+          <span>Jump to AI Coach</span>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         
         {/* Left Column: Question Matrix (7 Cols) */}
-        <div className="lg:col-span-7 space-y-5">
+        <div className="lg:col-span-7 min-w-0 space-y-5">
           
           {/* Search & Category Filter Bar */}
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
+                <Icon icon="solar:magnifer-bold-duotone" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
                 <input
                   type="text"
                   placeholder="Filter questions by keyword or technology..."
@@ -368,7 +543,7 @@ export default function Dashboard() {
               </div>
 
               <div className="text-right shrink-0">
-                <span className="font-mono text-[11px] text-ink-secondary">
+                <span className="font-sans text-xs text-ink-secondary">
                   Showing {filteredQuestions.length} of {questions.length}
                 </span>
               </div>
@@ -380,9 +555,9 @@ export default function Dashboard() {
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1 rounded text-[11px] font-mono uppercase tracking-wider shrink-0 transition-colors ${
+                  className={`px-3 py-1 rounded text-xs font-sans font-medium shrink-0 transition-colors ${
                     selectedCategory === cat
-                      ? "bg-primary text-white font-bold"
+                      ? "bg-primary text-white font-semibold"
                       : "bg-surface border border-border text-ink-secondary hover:text-ink-primary"
                   }`}
                 >
@@ -421,7 +596,7 @@ export default function Dashboard() {
                       <div className="space-y-2 flex-1">
                         <div className="flex items-center gap-2">
                           <span
-                            className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                            className={`font-sans text-[11px] font-semibold px-2 py-0.5 rounded ${
                               isActive
                                 ? "bg-primary text-white"
                                 : "bg-surface-subtle border border-border text-ink-secondary"
@@ -429,7 +604,7 @@ export default function Dashboard() {
                           >
                             Q{idx + 1}
                           </span>
-                          <span className="font-mono text-[10px] text-ink-muted uppercase">
+                          <span className="font-sans text-[11px] text-ink-muted">
                             {diff.label}
                           </span>
                         </div>
@@ -466,9 +641,9 @@ export default function Dashboard() {
                           title="Copy Question"
                         >
                           {copiedIndex === idx ? (
-                            <Check className="w-3.5 h-3.5 text-primary" />
+                            <Icon icon="solar:check-circle-bold-duotone" className="w-3.5 h-3.5 text-primary" />
                           ) : (
-                            <Copy className="w-3.5 h-3.5" />
+                            <Icon icon="solar:copy-bold-duotone" className="w-3.5 h-3.5" />
                           )}
                         </button>
 
@@ -481,7 +656,7 @@ export default function Dashboard() {
                           className="p-1.5 rounded hover:bg-surface-subtle border border-transparent hover:border-border text-ink-secondary hover:text-primary transition-colors"
                           title="Practice verbally"
                         >
-                          <Mic className="w-3.5 h-3.5 text-accent" />
+                          <Icon icon="solar:microphone-3-bold-duotone" className="w-3.5 h-3.5 text-accent" />
                         </button>
 
                         <button
@@ -494,7 +669,7 @@ export default function Dashboard() {
                           className="p-1.5 rounded hover:bg-surface-subtle border border-transparent hover:border-border text-ink-secondary hover:text-ink-primary transition-colors"
                           title="Launch in Workspace"
                         >
-                          <ArrowUpRight className="w-3.5 h-3.5" />
+                          <Icon icon="solar:arrow-right-up-bold-duotone" className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
@@ -505,7 +680,7 @@ export default function Dashboard() {
           ) : (
             <div className="card-swiss bg-surface p-12 text-center space-y-4 border border-dashed border-border">
               <div className="w-10 h-10 rounded bg-surface-subtle text-ink-muted mx-auto flex items-center justify-center">
-                <HelpCircle className="w-5 h-5" />
+                <Icon icon="solar:question-circle-bold-duotone" className="w-5 h-5" />
               </div>
               <div className="space-y-1">
                 <h3 className="font-editorial text-lg font-bold text-ink-primary">
@@ -520,7 +695,7 @@ export default function Dashboard() {
               {!searchQuery && (
                 <Link to="/upload" className="btn-primary text-xs !min-h-[38px] inline-flex">
                   <span>Upload Resume Now</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <Icon icon="solar:arrow-right-bold-duotone" className="w-3.5 h-3.5" />
                 </Link>
               )}
             </div>
@@ -529,7 +704,10 @@ export default function Dashboard() {
         </div>
 
         {/* Right Column: AI Interview Coach Workspace (5 Cols) */}
-        <div className="lg:col-span-5 h-[620px] sticky top-24">
+        <div
+          id="ai-coach-panel"
+          className="lg:col-span-5 min-w-0 w-full h-[500px] sm:h-[580px] lg:h-[calc(100vh-8rem)] lg:max-h-[720px] lg:min-h-[520px] lg:sticky lg:top-24"
+        >
           <AIChat activeQuestionText={activeQuestion} answerDraft={answerDraft} />
         </div>
 
@@ -544,6 +722,11 @@ export default function Dashboard() {
             setActiveQuestion(voiceQuestion);
             setAnswerDraft({ question: voiceQuestion, transcript, metrics });
             setVoiceQuestion(null);
+            if (window.innerWidth < 1024) {
+              setTimeout(() => {
+                document.getElementById("ai-coach-panel")?.scrollIntoView({ behavior: "smooth" });
+              }, 100);
+            }
           }}
         />
       )}

@@ -152,6 +152,7 @@ Provide full, clean, working code for both backend and frontend.
 ### 🧠 The Concept & Why It's Unique
 While the landing page showcases "Desi Mode" (vernacular, relatable Hindi/Hinglish analogies like autorickshaw/waiter analogies for APIs), the actual AI chat currently runs on a generic system prompt. Making this functional allows users to switch between three distinct personas depending on their learning mood and confidence level.
 
+
 ### 🛠️ Architecture & Flow
 1. **Persona Selection in UI:** Segmented switcher at the top of the chat panel:
    - 👔 **Strict FAANG Interviewer:** Direct, pushes for edge cases, asks concise follow-ups (*"What happens when concurrent writes exceed 10k/sec? What are the CAP theorem trade-offs?"*).

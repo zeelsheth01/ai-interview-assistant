@@ -124,21 +124,14 @@ The database relies on a clean relational layout defined in [schema.prisma](file
     LLM_PROVIDER="gemini"
     GEMINI_API_KEY="your-gemini-api-key-here"
 
-    # Authentication and prepaid Razorpay voice-interview minutes
+    # Authentication secret
     SECRET_KEY="replace-with-a-long-random-secret"
-    RAZORPAY_KEY_ID="rzp_test_your_key_id"
-    RAZORPAY_KEY_SECRET="your_razorpay_test_secret"
     
     # Optional local Ollama configurations
     OLLAMA_URL="http://localhost:11434"
     OLLAMA_MODEL="llama3"
     ```
-    Use Razorpay **test-mode** credentials during development. Keep these values
-    in the backend `.env` only; never put the Razorpay secret in frontend
-    variables or commit `.env`. The payment screen sells prepaid voice
-    interview minutes at ₹10 per minute. Payments are verified by the backend
-    before credits are added, and recorded minutes are charged to the signed-in
-    account in one-minute recording increments. Set a unique, high-entropy `SECRET_KEY` before deploying so user
+    Set a unique, high-entropy `SECRET_KEY` before deploying so user
     tokens cannot be forged.
 
 5.  **Database initialization:** SQLAlchemy creates the application tables when the backend starts. The configured `DATABASE_URL` must point to a writable database.
@@ -190,5 +183,5 @@ This utility:
 1.  **User Onboarding:** Create an account in the `/register` portal and log in to receive a signed session token.
 2.  **Upload Resume:** Drag-and-drop a PDF resume into the Upload portal. The hybrid parser processes the document and feeds it to the LLM.
 3.  **Explore Dashboard:** Review extracted details, statistics, and a listing of the generated 10 specialized technical questions.
-4.  **Voice practice:** Purchase prepaid interview minutes from the dashboard, then use **Practice Verbally** to record an answer and review the delivery metrics. Unused purchased minutes remain in your account.
+4.  **Voice practice:** Use **Practice Verbally** from the dashboard or practice workspace to record an answer for free and review the delivery metrics.
 5.  **AI Interview Coach:** Engage in a real-time conversational chat with the AI Coach to answer generated questions and receive feedback.

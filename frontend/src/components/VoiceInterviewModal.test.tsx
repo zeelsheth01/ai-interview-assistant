@@ -3,12 +3,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import api from "../api/api";
 import VoiceInterviewModal from "./VoiceInterviewModal";
-
-vi.mock("../api/api", () => ({
-  default: { post: vi.fn().mockResolvedValue({ data: { consumed: true } }) },
-}));
 
 const originalMediaDevices = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
 
@@ -77,7 +72,7 @@ describe("VoiceInterviewModal", () => {
     });
   });
 
-  it("authorizes a prepaid minute before starting voice recognition", async () => {
+  it("starts voice recognition directly without payment gating", async () => {
     const recognition = {
       continuous: false,
       interimResults: false,
@@ -116,12 +111,7 @@ describe("VoiceInterviewModal", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Start recording" }));
 
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/payments/usage", {
-      session_id: expect.any(String),
-      minute_number: 1,
-    }));
     await waitFor(() => expect(recognition.start).toHaveBeenCalledOnce());
     expect(stopTrack).toHaveBeenCalledOnce();
-
   });
 });

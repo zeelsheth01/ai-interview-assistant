@@ -35,6 +35,33 @@ class ChatRequest(BaseModel):
     message: str
 
 
+class GenerateMoreQuestionsRequest(BaseModel):
+    count: int = Field(default=10, ge=1, le=100)
+    focus: str | None = Field(default=None, max_length=120)
+
+
+class WorkspaceTestCase(BaseModel):
+    args: list
+    expected: object
+
+
+class WorkspaceExecuteRequest(BaseModel):
+    language: str = Field(min_length=1, max_length=32)
+    code: str = Field(min_length=1, max_length=50000)
+    function_name: str = Field(min_length=1, max_length=64)
+    test_cases: list[WorkspaceTestCase] = Field(min_length=1, max_length=50)
+    unordered: bool = False
+
+
+class WorkspaceResumeProblemsRequest(BaseModel):
+    resume_id: int | None = None
+    questions: list[str] = Field(default_factory=list)
+    skills: list[str] = Field(default_factory=list)
+    field: str = ""
+    count: int = Field(default=6, ge=1, le=20)
+    existing_titles: list[str] = Field(default_factory=list)
+
+
 # ---------- RESPONSES ----------
 
 class ResumeResponse(BaseModel):
@@ -57,21 +84,6 @@ class ForgotPasswordRequest(BaseModel):
     @classmethod
     def validate_new_password_length(cls, password: str) -> str:
         return _validate_bcrypt_password_length(password)
-
-
-class CreatePaymentOrderRequest(BaseModel):
-    minutes: int = Field(ge=1, le=120)
-
-
-class VerifyPaymentRequest(BaseModel):
-    razorpay_order_id: str = Field(min_length=1, max_length=100)
-    razorpay_payment_id: str = Field(min_length=1, max_length=100)
-    razorpay_signature: str = Field(min_length=1, max_length=256)
-
-
-class ConsumeMinuteRequest(BaseModel):
-    session_id: str = Field(min_length=1, max_length=64)
-    minute_number: int = Field(ge=1, le=120)
 
 
 # ---------- MOCK INTERVIEW ----------

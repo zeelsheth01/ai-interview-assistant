@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 
 import "./index.css";
+import "./utils/registerIcons";
 import App from "./App";
 
 createRoot(document.getElementById("root")!).render(

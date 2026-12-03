@@ -11,8 +11,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       {/* Editorial App Header */}
       <AppHeader />
 
-      {/* Primary Workspace Frame (Swiss 12-column Grid Container, max ~1280px) */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+      {/* Primary Workspace Frame (12-column Grid Container, max ~1280px) */}
+      <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 md:py-10">
         {children}
       </main>
 
@@ -22,14 +22,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           <div className="flex items-center gap-3">
             <span className="font-sans font-bold text-ink-primary">Interview Assistant</span>
             <span className="text-border-strong">/</span>
-            <span className="font-mono text-[11px] text-ink-muted">
-              Obsidian Architecture &bull; Figtree Typography
+            <span className="font-sans text-[11px] text-ink-muted">
+              Technical Interview Preparation
             </span>
           </div>
-          <div className="flex items-center gap-6 font-mono text-[11px] text-ink-muted">
-            <span>LLM: GEMINI 2.5 FLASH</span>
-            <span>&bull;</span>
-            <span>STATUS: OPERATIONAL</span>
+          <div className="flex items-center gap-6 font-sans text-[11px] text-ink-muted">
+            <span>Status: Operational</span>
           </div>
         </div>
       </footer>
