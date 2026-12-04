@@ -7,8 +7,8 @@ import { GoogleLogin } from "@react-oauth/google";
 import { APP_NAME } from "../constants/brand";
 import BrandLogo from "../components/BrandLogo";
 
-const DEMO_EMAIL = "recruiter.demo@interviewassistant.dev";
-const DEMO_PASSWORD = "DemoUser@2026";
+const DEMO_EMAIL = "demo@gmail.com";
+const DEMO_PASSWORD = "12345";
 
 export default function Login() {
   const navigate = useNavigate();

@@ -17,8 +17,8 @@ from app.models.user import User
 
 router = APIRouter(prefix="/auth")
 
-DEMO_RECRUITER_EMAIL = "recruiter.demo@interviewassistant.dev"
-DEMO_RECRUITER_PASSWORD = "DemoUser@2026"
+DEMO_RECRUITER_EMAIL = "demo@gmail.com"
+DEMO_RECRUITER_PASSWORD = "12345"
 DEMO_RECRUITER_NAME = "Recruiter Evaluator"
 
 
