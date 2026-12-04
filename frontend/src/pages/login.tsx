@@ -31,15 +31,16 @@ export default function Login() {
 
     try {
       setLoading(true);
+      const cleanEmail = loginEmail.trim();
 
       const res = await api.post("/auth/login", {
-        email: loginEmail,
+        email: cleanEmail,
         password: loginPassword,
       });
 
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("loggedIn", "true");
-      localStorage.setItem("userEmail", res.data.email || loginEmail);
+      localStorage.setItem("userEmail", res.data.email || cleanEmail);
       if (res.data.name) {
         localStorage.setItem("userName", res.data.name);
       }
@@ -48,13 +49,17 @@ export default function Login() {
       navigate(returnTo ?? "/dashboard");
     } catch (err: unknown) {
       console.log("LOGIN ERROR:", err);
-      const detail =
-        typeof err === "object" && err !== null && "response" in err
-          ? (err as { response?: { data?: { detail?: string } } }).response?.data?.detail
-          : undefined;
-      setError(
-        detail || "Invalid email or password. Please try again."
-      );
+      const errObj =
+        typeof err === "object" && err !== null
+          ? (err as { response?: { status?: number; data?: { detail?: string } } })
+          : {};
+      if (!errObj.response) {
+        setError("Cannot reach backend server (http://localhost:8000). Start uvicorn and try again.");
+      } else {
+        setError(
+          errObj.response.data?.detail || "Invalid email or password. Please try again."
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -221,7 +226,7 @@ export default function Login() {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-primary">
                 <Icon icon="solar:user-rounded-bold-duotone" className="w-4 h-4" />
-                <span>Recruiter &amp; Evaluator Demo Access</span>
+                <span>Demo Credentials</span>
               </div>
               <button
                 type="button"

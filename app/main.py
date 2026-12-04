@@ -11,6 +11,7 @@ from app.api.v1.endpoints.ai import router as ai_router
 from app.api.v1.endpoints.mock_interview import router as mock_interview_router
 from app.api.v1.endpoints.workspace import router as workspace_router
 
+from sqlalchemy import inspect, text
 from app.db.base import Base
 from app.db.session import engine
 from app.models.user import User
@@ -20,6 +21,15 @@ from app.models.interview_question import InterviewQuestion
 from app.models.mock_interview import MockInterviewSession, MockInterviewTurn, MockInterviewReport
 
 Base.metadata.create_all(bind=engine)
+
+# Ensure legacy SQLite databases have newer nullable columns like users.full_name
+try:
+    with engine.begin() as conn:
+        cols = {c["name"] for c in inspect(conn).get_columns("users")}
+        if "full_name" not in cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN full_name VARCHAR"))
+except Exception:
+    pass
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, status
 from google.auth.transport import requests
 from google.oauth2 import id_token
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -54,22 +55,37 @@ def register(data: RegisterRequest) -> dict[str, str]:
 def login(data: LoginRequest) -> dict[str, str]:
     db: Session = SessionLocal()
     try:
-        user = db.query(User).filter(User.email == data.email).first()
+        email_clean = data.email.strip().lower()
+        user = db.query(User).filter(func.lower(User.email) == email_clean).first()
 
-        # Ensure the built-in recruiter evaluation demo account works on fresh databases
-        if (
-            user is None
-            and data.email == DEMO_RECRUITER_EMAIL
-            and data.password == DEMO_RECRUITER_PASSWORD
-        ):
-            user = User(
-                email=DEMO_RECRUITER_EMAIL,
-                password=hash_password(DEMO_RECRUITER_PASSWORD),
-                full_name=DEMO_RECRUITER_NAME,
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
+        # Ensure built-in demo account works on both fresh databases and existing test DBs
+        if email_clean == DEMO_RECRUITER_EMAIL and data.password == DEMO_RECRUITER_PASSWORD:
+            if user is None:
+                user = User(
+                    email=DEMO_RECRUITER_EMAIL,
+                    password=hash_password(DEMO_RECRUITER_PASSWORD),
+                    full_name=DEMO_RECRUITER_NAME,
+                )
+                db.add(user)
+                db.commit()
+                db.refresh(user)
+            else:
+                needs_update = False
+                stored_pw = user.password or ""
+                valid_demo_pw = (
+                    verify_password(DEMO_RECRUITER_PASSWORD, stored_pw)
+                    if stored_pw.startswith(("$2a$", "$2b$", "$2y$"))
+                    else stored_pw == DEMO_RECRUITER_PASSWORD
+                )
+                if not valid_demo_pw:
+                    user.password = hash_password(DEMO_RECRUITER_PASSWORD)
+                    needs_update = True
+                if not user.full_name:
+                    user.full_name = DEMO_RECRUITER_NAME
+                    needs_update = True
+                if needs_update:
+                    db.commit()
+                    db.refresh(user)
 
         if user is None or user.password is None:
             raise HTTPException(status_code=401, detail="Invalid email or password.")
