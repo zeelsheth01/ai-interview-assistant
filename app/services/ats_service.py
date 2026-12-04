@@ -55,75 +55,98 @@ def analyze_resume_ats(resume_text: str, file_name: str = "resume.pdf", target_r
     # 1. Contact & Parseability (max 20)
     has_email = bool(re.search(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", clean_text))
     has_phone = bool(re.search(r"(\+?\d[\d\s\-()]{7,}\d)", clean_text))
-    has_link = bool(re.search(r"(linkedin\.com|github\.com|portfolio|behance|kaggle|https?://)", lowered))
-    readable_text = len(clean_text) >= 250
+    has_linkedin = "linkedin.com" in lowered
+    has_portfolio = bool(re.search(r"(github\.com|portfolio|behance|kaggle|gitlab|https?://)", lowered))
+    has_link = has_linkedin or has_portfolio
+
+    char_count = len(clean_text)
+    if char_count >= 1400:
+        parse_pts = 5
+    elif char_count >= 700:
+        parse_pts = 4
+    elif char_count >= 250:
+        parse_pts = 3
+    elif char_count > 50:
+        parse_pts = 1
+    else:
+        parse_pts = 0
 
     contact_score = (
-        (6 if has_email else 0)
-        + (5 if has_phone else 0)
-        + (4 if has_link else 0)
-        + (5 if readable_text else (2 if len(clean_text) > 50 else 0))
+        (5 if has_email else 0)
+        + (4 if has_phone else 0)
+        + (3 if has_linkedin else 0)
+        + (3 if has_portfolio else 0)
+        + parse_pts
     )
 
-    # 2. Section Completeness (max 20)
+    # 2. Section Completeness & Career Timeline (max 20)
     has_summary = bool(re.search(r"\b(summary|objective|profile|about me)\b", lowered))
     has_experience = bool(re.search(r"\b(experience|employment|internship|internships|work history)\b", lowered))
     has_projects = bool(re.search(r"\b(projects|project|academic projects|key projects)\b", lowered))
     has_education = bool(re.search(r"\b(education|academic|university|college|b\.tech|bba|mba|bca|mca|bachelor|master)\b", lowered))
     has_skills_sec = bool(re.search(r"\b(skills|technical skills|core competencies|expertise|tools)\b", lowered))
+    has_dates = len(re.findall(r"\b(?:20\d{2}|19\d{2}|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b", lowered)) >= 2
 
     section_score = (
         (3 if has_summary else 0)
-        + (5 if has_experience else 0)
+        + (4 if has_experience else 0)
         + (4 if has_projects else 0)
-        + (4 if has_education else 0)
-        + (4 if has_skills_sec else 0)
+        + (3 if has_education else 0)
+        + (3 if has_skills_sec else 0)
+        + (3 if has_dates else 0)
     )
 
-    # 3. Keywords & Domain Fit (max 20)
+    # 3. Keywords & Domain Fit (max 20) - continuous scale so resumes don't tie easily
     target_tokens = [t.strip().lower() for t in re.split(r"[\s,/|]+", target_role) if len(t.strip()) >= 2]
     target_matches = sum(1 for tok in target_tokens if tok in lowered) if target_tokens else 0
 
     skill_count = len(skills_found)
-    if skill_count >= 10:
-        keyword_score = 18
-    elif skill_count >= 6:
-        keyword_score = 14
-    elif skill_count >= 3:
-        keyword_score = 10
-    elif skill_count >= 1:
-        keyword_score = 6
-    else:
-        keyword_score = 3
+    skill_breadth_pts = min(12, round(skill_count * 0.75))
+
+    recommended_pool = FIELD_RECOMMENDED_KEYWORDS.get(
+        field, ["Project Management", "Communication", "Analytical Thinking", "Leadership", "Problem Solving"]
+    )
+    pool_hits = sum(1 for kw in recommended_pool if kw.lower() in lowered)
+    domain_fit_pts = min(5, pool_hits)
 
     if target_tokens:
         ratio = target_matches / len(target_tokens)
-        keyword_score = min(20, round(keyword_score * 0.75 + ratio * 6))
+        role_pts = round(ratio * 8)
+        keyword_score = min(20, round(skill_breadth_pts * 0.75) + min(3, domain_fit_pts) + role_pts)
     else:
-        keyword_score = min(20, keyword_score + (2 if skill_count >= 8 else 0))
+        bonus_depth = 3 if skill_count >= 16 else (2 if skill_count >= 11 else (1 if skill_count >= 6 else 0))
+        keyword_score = min(20, skill_breadth_pts + domain_fit_pts + bonus_depth)
 
     # 4. Quantified Impact & Action Verbs (max 20)
     metrics_matches = re.findall(
-        r"(\b\d+(?:\.\d+)?\s*%|\$\s*\d+|₹\s*\d+|\b\d+\s*(?:x|ms|s|hrs|hours|users|clients|projects|k|m|lakhs|crores)\b)",
+        r"(\b\d+(?:\.\d+)?\s*%|\$\s*\d+|₹\s*\d+|\b\d+(?:\.\d+)?\s*(?:x|ms|s|hrs|hours|users|clients|projects|k|m|lakhs|crores)\b)",
         lowered,
     )
     metric_count = len(metrics_matches)
     verb_hits = sum(1 for v in ACTION_VERBS if re.search(r"\b" + v + r"\b", lowered))
 
-    impact_score = min(12, metric_count * 3) + min(8, verb_hits)
+    impact_score = min(12, round(metric_count * 2.5)) + min(8, verb_hits)
 
     # 5. Length, Conciseness & Formatting (max 20)
-    bullet_lines = len(re.findall(r"(?m)^\s*[\-\*\u2022]", clean_text))
-    if 320 <= word_count <= 850:
-        length_score = 14
-    elif 200 <= word_count < 320 or 850 < word_count <= 1150:
+    bullet_lines = len(
+        re.findall(r"(?m)^\s*(?:[\-\*\u2022\u25cf\u25aa\u25e6\u2023\uf0b7\uf0a7]|\d+\.)", clean_text)
+    )
+    if 420 <= word_count <= 720:
         length_score = 10
-    elif word_count > 1150:
-        length_score = 7
+    elif 300 <= word_count < 420 or 720 < word_count <= 900:
+        length_score = 8
+    elif 180 <= word_count < 300 or 900 < word_count <= 1200:
+        length_score = 5
+    elif word_count > 50:
+        length_score = 2
     else:
-        length_score = 4
+        length_score = 0
 
-    formatting_score = min(20, length_score + (6 if bullet_lines >= 4 else (3 if bullet_lines >= 1 else 2)))
+    bullet_pts = min(6, (bullet_lines + 1) // 2) if bullet_lines > 0 else 0
+    first_person_hits = len(re.findall(r"\b(?:i|me|my|myself)\b", lowered))
+    tone_pts = 4 if (word_count >= 150 and first_person_hits == 0) else (2 if first_person_hits <= 2 else 0)
+
+    formatting_score = min(20, length_score + bullet_pts + tone_pts)
 
     total_score = max(0, min(100, contact_score + section_score + keyword_score + impact_score + formatting_score))
     points_to_90 = max(0, 90 - total_score)
@@ -138,9 +161,6 @@ def analyze_resume_ats(resume_text: str, file_name: str = "resume.pdf", target_r
         grade = "Low — Needs Major Improvements"
 
     # Missing keywords tailored to field
-    recommended_pool = FIELD_RECOMMENDED_KEYWORDS.get(
-        field, ["Project Management", "Communication", "Analytical Thinking", "Leadership", "Problem Solving"]
-    )
     found_lower = {s.lower() for s in skills_found}
     missing_keywords = [kw for kw in recommended_pool if kw.lower() not in found_lower and kw.lower() not in lowered][:6]
     if target_tokens:

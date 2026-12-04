@@ -17,12 +17,19 @@ from app.models.user import User
 
 router = APIRouter(prefix="/auth")
 
+DEMO_RECRUITER_EMAIL = "recruiter.demo@interviewassistant.dev"
+DEMO_RECRUITER_PASSWORD = "DemoUser@2026"
+DEMO_RECRUITER_NAME = "Recruiter Evaluator"
+
 
 def authenticated_user_response(user: User) -> dict[str, str]:
-    return {
+    payload = {
         "token": create_token({"sub": str(user.id), "email": user.email}),
         "email": user.email,
     }
+    if user.full_name:
+        payload["name"] = user.full_name
+    return payload
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
@@ -48,6 +55,22 @@ def login(data: LoginRequest) -> dict[str, str]:
     db: Session = SessionLocal()
     try:
         user = db.query(User).filter(User.email == data.email).first()
+
+        # Ensure the built-in recruiter evaluation demo account works on fresh databases
+        if (
+            user is None
+            and data.email == DEMO_RECRUITER_EMAIL
+            and data.password == DEMO_RECRUITER_PASSWORD
+        ):
+            user = User(
+                email=DEMO_RECRUITER_EMAIL,
+                password=hash_password(DEMO_RECRUITER_PASSWORD),
+                full_name=DEMO_RECRUITER_NAME,
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+
         if user is None or user.password is None:
             raise HTTPException(status_code=401, detail="Invalid email or password.")
 

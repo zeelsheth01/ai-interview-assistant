@@ -54,6 +54,7 @@ export default function UploadDropzone({ onFile, selectedFile: externalFile }: U
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       validateAndSetFile(e.target.files[0]);
+      e.target.value = "";
     }
   };
 

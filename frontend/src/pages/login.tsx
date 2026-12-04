@@ -7,6 +7,9 @@ import { GoogleLogin } from "@react-oauth/google";
 import { APP_NAME } from "../constants/brand";
 import BrandLogo from "../components/BrandLogo";
 
+const DEMO_EMAIL = "recruiter.demo@interviewassistant.dev";
+const DEMO_PASSWORD = "DemoUser@2026";
+
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -16,11 +19,10 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [copiedDemo, setCopiedDemo] = useState(false);
 
-  const handleLogin = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-
-    if (!email || !password) {
+  const performLogin = async (loginEmail: string, loginPassword: string) => {
+    if (!loginEmail || !loginPassword) {
       setError("Please provide both email and password.");
       return;
     }
@@ -31,13 +33,13 @@ export default function Login() {
       setLoading(true);
 
       const res = await api.post("/auth/login", {
-        email,
-        password,
+        email: loginEmail,
+        password: loginPassword,
       });
 
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("loggedIn", "true");
-      localStorage.setItem("userEmail", email);
+      localStorage.setItem("userEmail", res.data.email || loginEmail);
       if (res.data.name) {
         localStorage.setItem("userName", res.data.name);
       }
@@ -56,6 +58,29 @@ export default function Login() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleLogin = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    await performLogin(email, password);
+  };
+
+  const handleFillDemo = () => {
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    setError("");
+  };
+
+  const handleDemoLogin = async () => {
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    await performLogin(DEMO_EMAIL, DEMO_PASSWORD);
+  };
+
+  const handleCopyDemo = () => {
+    navigator.clipboard.writeText(`Email: ${DEMO_EMAIL}\nPassword: ${DEMO_PASSWORD}`);
+    setCopiedDemo(true);
+    setTimeout(() => setCopiedDemo(false), 1800);
   };
 
   const handleGoogleSuccess = async (credentialResponse: { credential?: string }) => {
@@ -175,7 +200,7 @@ export default function Login() {
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-primary transition-colors"
                   aria-label="Toggle password visibility"
                 >
-                  {showPassword ? <Icon icon="solar:eye-bold-duotone-off" className="w-4 h-4" /> : <Icon icon="solar:eye-bold-duotone" className="w-4 h-4" />}
+                  {showPassword ? <Icon icon="solar:eye-closed-bold-duotone" className="w-4 h-4" /> : <Icon icon="solar:eye-bold-duotone" className="w-4 h-4" />}
                 </button>
               </div>
             </div>
@@ -190,6 +215,59 @@ export default function Login() {
               {!loading && <Icon icon="solar:arrow-right-bold-duotone" className="w-4 h-4" />}
             </button>
           </form>
+
+          {/* Recruiter / Evaluator Demo Credentials Box */}
+          <div className="p-4 rounded-xl bg-primary-light/50 border border-primary-border space-y-3 text-left">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-primary">
+                <Icon icon="solar:user-rounded-bold-duotone" className="w-4 h-4" />
+                <span>Recruiter &amp; Evaluator Demo Access</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyDemo}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-secondary hover:text-primary transition-colors"
+                title="Copy demo credentials"
+              >
+                <Icon
+                  icon={copiedDemo ? "solar:check-circle-bold-duotone" : "solar:copy-bold-duotone"}
+                  className={`w-3.5 h-3.5 ${copiedDemo ? "text-success" : ""}`}
+                />
+                <span>{copiedDemo ? "Copied" : "Copy"}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-1 text-xs font-mono bg-surface p-2.5 rounded-lg border border-border">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-ink-muted">Email:</span>
+                <span className="text-ink-primary font-semibold select-all truncate">{DEMO_EMAIL}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-ink-muted">Password:</span>
+                <span className="text-ink-primary font-semibold select-all">{DEMO_PASSWORD}</span>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button
+                type="button"
+                onClick={handleFillDemo}
+                disabled={loading}
+                className="btn-secondary flex-1 text-xs !min-h-[36px] !px-3"
+              >
+                Fill Credentials
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDemoLogin()}
+                disabled={loading}
+                className="btn-primary flex-1 text-xs !min-h-[36px] !px-3"
+              >
+                <span>Instant Demo Login</span>
+                <Icon icon="solar:arrow-right-bold-duotone" className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
 
           {/* Divider */}
           <div className="flex items-center gap-3 my-2">
