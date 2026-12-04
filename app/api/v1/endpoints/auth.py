@@ -20,7 +20,7 @@ router = APIRouter(prefix="/auth")
 
 DEMO_RECRUITER_EMAIL = "demo@gmail.com"
 DEMO_RECRUITER_PASSWORD = "12345"
-DEMO_RECRUITER_NAME = "Recruiter Evaluator"
+DEMO_RECRUITER_NAME = "Demo Evaluator"
 
 
 def authenticated_user_response(user: User) -> dict[str, str]:
@@ -80,7 +80,7 @@ def login(data: LoginRequest) -> dict[str, str]:
                 if not valid_demo_pw:
                     user.password = hash_password(DEMO_RECRUITER_PASSWORD)
                     needs_update = True
-                if not user.full_name:
+                if not user.full_name or user.full_name == "Recruiter Evaluator":
                     user.full_name = DEMO_RECRUITER_NAME
                     needs_update = True
                 if needs_update:
