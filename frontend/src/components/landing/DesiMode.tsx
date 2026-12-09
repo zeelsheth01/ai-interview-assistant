@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, X, Sparkles, MessageSquare } from 'lucide-react';
+import { Icon } from "@iconify/react";
 
 const DesiMode = () => {
   const [activeTab, setActiveTab] = useState<'behavioral' | 'technical'>('behavioral');
@@ -9,8 +9,8 @@ const DesiMode = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-surface border border-border text-[11px] font-mono uppercase tracking-widest text-primary mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-accent" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-surface border border-border text-xs font-sans font-medium text-primary mb-3">
+            <Icon icon="solar:stars-bold-duotone" className="w-3.5 h-3.5 text-accent" />
             <span>Humanized Answer Modeling</span>
           </div>
           <h2 className="font-editorial text-3xl sm:text-4xl text-ink-primary font-semibold tracking-tight">
@@ -52,7 +52,7 @@ const DesiMode = () => {
           {/* Interview Question Prompt Banner */}
           <div className="p-6 border-b border-border bg-surface-subtle flex items-start gap-3">
             <div className="w-8 h-8 rounded bg-primary-light text-primary flex items-center justify-center shrink-0 mt-0.5">
-              <MessageSquare className="w-4 h-4" />
+              <Icon icon="solar:chat-round-dots-bold-duotone" className="w-4 h-4" />
             </div>
             <div>
               <span className="editorial-meta text-primary block mb-1">INTERVIEWER PROMPT</span>
@@ -68,8 +68,8 @@ const DesiMode = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
             {/* Textbook Bot Column */}
             <div className="p-6 sm:p-8 space-y-4 bg-surface-subtle/50">
-              <div className="flex items-center gap-2 text-xs font-mono font-semibold text-error uppercase tracking-wider">
-                <X className="w-4 h-4" />
+              <div className="flex items-center gap-2 text-xs font-sans font-semibold text-error uppercase tracking-wide">
+                <Icon icon="solar:close-circle-bold-duotone" className="w-4 h-4" />
                 <span>Textbook Academic Bot (Unnatural)</span>
               </div>
               <p className="font-sans text-xs sm:text-sm text-ink-secondary leading-relaxed italic">
@@ -84,8 +84,8 @@ const DesiMode = () => {
 
             {/* Swiss STAR Coach Column */}
             <div className="p-6 sm:p-8 space-y-4 bg-surface">
-              <div className="flex items-center gap-2 text-xs font-mono font-semibold text-primary uppercase tracking-wider">
-                <Check className="w-4 h-4" />
+              <div className="flex items-center gap-2 text-xs font-sans font-semibold text-primary uppercase tracking-wide">
+                <Icon icon="solar:check-circle-bold-duotone" className="w-4 h-4" />
                 <span>STAR Framework Delivery (High Signal)</span>
               </div>
               <p className="font-sans text-xs sm:text-sm text-ink-primary leading-relaxed">

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Mic, MicOff, Pause, Play, RotateCcw, Send, Volume2, X } from "lucide-react";
-import { isAxiosError } from "axios";
-import api from "../api/api";
+import { Icon } from "@iconify/react";
+import "../utils/registerIcons";
 
 export interface SpeechMetrics {
   wordCount: number;
@@ -95,21 +94,11 @@ function getMetrics(transcript: string, elapsedSeconds: number): SpeechMetrics {
   };
 }
 
-function getBillingError(error: unknown): string {
-  if (isAxiosError<{ detail?: string }>(error) && error.response?.data.detail) {
-    return error.response.data.detail;
-  }
-  return "Could not confirm your interview minute. Recording has been paused; check your connection and try again.";
-}
-
 export default function VoiceInterviewModal({ questionText, onComplete, onClose }: VoiceInterviewModalProps) {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const shouldListenRef = useRef(false);
   const startedAtRef = useRef<number | null>(null);
   const transcriptRef = useRef("");
-  const billingSessionIdRef = useRef<string>(window.crypto.randomUUID());
-  const billedMinuteRef = useRef(0);
-  const billingRequestRef = useRef(false);
   const startingListeningRef = useRef(false);
   const pendingSubmissionRef = useRef<{
     onComplete: VoiceInterviewModalProps["onComplete"];
@@ -117,7 +106,6 @@ export default function VoiceInterviewModal({ questionText, onComplete, onClose 
   } | null>(null);
   const [transcript, setTranscript] = useState("");
   const [listening, setListening] = useState(false);
-  const [billing, setBilling] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [speechPaused, setSpeechPaused] = useState(false);
@@ -127,29 +115,6 @@ export default function VoiceInterviewModal({ questionText, onComplete, onClose 
   const [notice, setNotice] = useState("");
 
   const metrics = useMemo(() => getMetrics(transcript, elapsedSeconds), [transcript, elapsedSeconds]);
-
-  const billMinute = useCallback(async (minuteNumber: number): Promise<boolean> => {
-    if (minuteNumber <= billedMinuteRef.current) return true;
-    if (billingRequestRef.current) return false;
-
-    billingRequestRef.current = true;
-    setBilling(true);
-    try {
-      await api.post("/payments/usage", {
-        session_id: billingSessionIdRef.current,
-        minute_number: minuteNumber,
-      });
-      billedMinuteRef.current = minuteNumber;
-      setNotice("");
-      return true;
-    } catch (error) {
-      setNotice(getBillingError(error));
-      return false;
-    } finally {
-      billingRequestRef.current = false;
-      setBilling(false);
-    }
-  }, []);
 
   const finishPendingSubmission = useCallback(() => {
     if (!pendingSubmissionRef.current) return;
@@ -193,10 +158,6 @@ export default function VoiceInterviewModal({ questionText, onComplete, onClose 
     try {
       const hasAccess = await ensureMicrophoneAccess();
       if (!hasAccess) return;
-
-      const currentMinute = Math.floor(elapsedSeconds / 60) + 1;
-      const billed = await billMinute(currentMinute);
-      if (!billed) return;
 
       shouldListenRef.current = true;
       if (!recognitionRef.current) {
@@ -258,7 +219,7 @@ export default function VoiceInterviewModal({ questionText, onComplete, onClose 
     } finally {
       startingListeningRef.current = false;
     }
-  }, [billMinute, elapsedSeconds, ensureMicrophoneAccess, finishPendingSubmission, listening, stopListening]);
+  }, [elapsedSeconds, ensureMicrophoneAccess, finishPendingSubmission, listening, stopListening]);
 
   const toggleListening = () => {
     if (listening) {
@@ -274,20 +235,10 @@ export default function VoiceInterviewModal({ questionText, onComplete, onClose 
     const interval = setInterval(() => {
       const nextSeconds = startedAtRef.current ? Math.floor((Date.now() - startedAtRef.current) / 1000) : elapsedSeconds + 1;
       setElapsedSeconds(nextSeconds);
-
-      const neededMinute = Math.floor(nextSeconds / 60) + 1;
-      if (neededMinute > billedMinuteRef.current) {
-        void (async () => {
-          const billed = await billMinute(neededMinute);
-          if (!billed) {
-            stopListening();
-          }
-        })();
-      }
     }, 500);
 
     return () => clearInterval(interval);
-  }, [billMinute, elapsedSeconds, listening, stopListening]);
+  }, [elapsedSeconds, listening]);
 
   useEffect(() => {
     return () => {
@@ -399,7 +350,7 @@ export default function VoiceInterviewModal({ questionText, onComplete, onClose 
               className="p-1.5 rounded hover:bg-surface-subtle border border-transparent hover:border-border text-ink-secondary hover:text-ink-primary transition-colors"
               aria-label="Close"
             >
-              <X className="h-4 w-4" />
+              <Icon icon="solar:close-circle-bold-duotone" className="h-4 w-4" />
             </button>
           </div>
 
@@ -415,7 +366,7 @@ export default function VoiceInterviewModal({ questionText, onComplete, onClose 
                 onClick={speakQuestion}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-border bg-surface text-xs font-semibold text-ink-primary hover:border-primary transition-colors"
               >
-                {speechPaused ? <Play className="h-3.5 w-3.5" /> : speechPlaying ? <Pause className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                {speechPaused ? <Icon icon="solar:play-circle-bold-duotone" className="h-3.5 w-3.5" /> : speechPlaying ? <Icon icon="solar:pause-circle-bold-duotone" className="h-3.5 w-3.5" /> : <Icon icon="solar:volume-loud-bold-duotone" className="h-3.5 w-3.5" />}
                 <span>{speechPaused ? "Resume question" : speechPlaying ? "Pause question" : "Play question audio"}</span>
               </button>
             )}
@@ -438,11 +389,11 @@ export default function VoiceInterviewModal({ questionText, onComplete, onClose 
             <button
               type="button"
               onClick={toggleListening}
-              disabled={!recognitionSupported || (billing && !listening)}
+              disabled={!recognitionSupported}
               className={`btn-primary text-xs !min-h-[42px] ${listening ? "!bg-error !border-error" : ""}`}
             >
-              {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4 text-accent" />}
-              <span>{listening ? "Stop recording" : billing ? "Loading prepaid minute…" : "Start recording"}</span>
+              {listening ? <Icon icon="solar:microphone-3-bold-duotone-off" className="h-4 w-4" /> : <Icon icon="solar:microphone-3-bold-duotone" className="h-4 w-4 text-white" />}
+              <span>{listening ? "Stop recording" : "Start recording"}</span>
             </button>
 
             <div className="flex items-center gap-2 font-mono text-xs text-ink-secondary" aria-live="polite">
@@ -493,20 +444,17 @@ export default function VoiceInterviewModal({ questionText, onComplete, onClose 
           <footer className="mt-6 pt-5 border-t border-border flex flex-col-reverse sm:flex-row justify-end gap-3">
             <button
               type="button"
-              disabled={billing}
               onClick={() => {
                 stopListening();
                 setTranscript("");
                 transcriptRef.current = "";
                 setElapsedSeconds(0);
                 startedAtRef.current = null;
-                billingSessionIdRef.current = window.crypto.randomUUID();
-                billedMinuteRef.current = 0;
                 setNotice("");
               }}
               className="btn-secondary text-xs !min-h-[40px]"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <Icon icon="solar:restart-bold-duotone" className="h-3.5 w-3.5" />
               <span>Clear answer</span>
             </button>
 
@@ -516,7 +464,7 @@ export default function VoiceInterviewModal({ questionText, onComplete, onClose 
               disabled={!transcript.trim() || submitting}
               className="btn-primary text-xs !min-h-[40px] shadow-subtle"
             >
-              <Send className="h-3.5 w-3.5" />
+              <Icon icon="solar:plain-2-bold-duotone" className="h-3.5 w-3.5" />
               <span>{submitting ? "Finalizing transcript…" : "Submit verbal answer"}</span>
             </button>
           </footer>

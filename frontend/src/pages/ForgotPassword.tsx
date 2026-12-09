@@ -1,18 +1,10 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Mail,
-  Lock,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  CheckCircle2,
-  AlertCircle,
-  ArrowLeft,
-} from "lucide-react";
+import { Icon } from "@iconify/react";
 import api from "../api/api";
 import { APP_NAME } from "../constants/brand";
+import BrandLogo from "../components/BrandLogo";
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
@@ -91,10 +83,8 @@ export default function ForgotPassword() {
         
         {/* Brand Lockup */}
         <div className="text-center space-y-2">
-          <Link to="/" className="inline-flex items-center gap-2 group">
-            <span className="w-8 h-8 rounded bg-primary text-black font-sans font-bold text-base flex items-center justify-center">
-              A
-            </span>
+          <Link to="/" className="inline-flex items-center gap-2.5 group">
+            <BrandLogo size={30} />
             <span className="font-sans text-xl font-bold text-ink-primary tracking-tight">
               {APP_NAME}
             </span>
@@ -118,12 +108,12 @@ export default function ForgotPassword() {
         <div className="card-swiss bg-surface p-8 sm:p-10 shadow-card space-y-6">
           
           {/* Step Indicator */}
-          <div className="flex items-center justify-between pb-4 border-b border-border text-[11px] font-mono text-ink-secondary">
-            <span className={step >= 1 ? "text-primary font-bold" : "text-ink-muted"}>01 IDENTIFY</span>
+          <div className="flex items-center justify-between pb-4 border-b border-border text-xs font-sans text-ink-secondary">
+            <span className={step >= 1 ? "text-primary font-semibold" : "text-ink-muted"}>1. Identify</span>
             <span>&bull;</span>
-            <span className={step >= 2 ? "text-primary font-bold" : "text-ink-muted"}>02 CONFIGURE</span>
+            <span className={step >= 2 ? "text-primary font-semibold" : "text-ink-muted"}>2. Configure</span>
             <span>&bull;</span>
-            <span className={step >= 3 ? "text-primary font-bold" : "text-ink-muted"}>03 CONFIRMED</span>
+            <span className={step >= 3 ? "text-primary font-semibold" : "text-ink-muted"}>3. Confirmed</span>
           </div>
 
           {/* Error Banner */}
@@ -135,7 +125,7 @@ export default function ForgotPassword() {
                 exit={{ opacity: 0, y: -6 }}
                 className="p-3.5 rounded bg-error-light border border-error/20 flex items-start gap-2.5 text-xs text-error font-medium"
               >
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <Icon icon="solar:danger-circle-bold-duotone" className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </motion.div>
             )}
@@ -147,7 +137,7 @@ export default function ForgotPassword() {
                 exit={{ opacity: 0, y: -6 }}
                 className="p-3.5 rounded bg-success-light border border-success/20 flex items-start gap-2.5 text-xs text-success font-medium"
               >
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                <Icon icon="solar:check-circle-bold-duotone" className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{success}</span>
               </motion.div>
             )}
@@ -157,11 +147,11 @@ export default function ForgotPassword() {
           {step === 1 && (
             <form onSubmit={handleVerifyEmail} className="space-y-4">
               <div>
-                <label className="block text-[11px] font-mono font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                <label className="block text-xs font-sans font-semibold text-ink-secondary mb-1.5">
                   Registered Account Email
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
+                  <Icon icon="solar:letter-bold-duotone" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
                   <input
                     type="email"
                     required
@@ -178,7 +168,7 @@ export default function ForgotPassword() {
                 className="btn-primary w-full mt-2"
               >
                 <span>Continue to Password Reset</span>
-                <ArrowRight className="w-4 h-4" />
+                <Icon icon="solar:arrow-right-bold-duotone" className="w-4 h-4" />
               </button>
             </form>
           )}
@@ -192,11 +182,11 @@ export default function ForgotPassword() {
 
               {/* New Password */}
               <div>
-                <label className="block text-[11px] font-mono font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                <label className="block text-xs font-sans font-semibold text-ink-secondary mb-1.5">
                   New Password
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
+                  <Icon icon="solar:lock-password-bold-duotone" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
                   <input
                     type={showPassword ? "text" : "password"}
                     required
@@ -210,18 +200,18 @@ export default function ForgotPassword() {
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-primary transition-colors"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPassword ? <Icon icon="solar:eye-bold-duotone-off" className="w-4 h-4" /> : <Icon icon="solar:eye-bold-duotone" className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
 
               {/* Confirm New Password */}
               <div>
-                <label className="block text-[11px] font-mono font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+                <label className="block text-xs font-sans font-semibold text-ink-secondary mb-1.5">
                   Confirm New Password
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
+                  <Icon icon="solar:lock-password-bold-duotone" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
                   <input
                     type={showConfirmPassword ? "text" : "password"}
                     required
@@ -235,7 +225,7 @@ export default function ForgotPassword() {
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-primary transition-colors"
                   >
-                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showConfirmPassword ? <Icon icon="solar:eye-bold-duotone-off" className="w-4 h-4" /> : <Icon icon="solar:eye-bold-duotone" className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
@@ -246,7 +236,7 @@ export default function ForgotPassword() {
                   onClick={() => setStep(1)}
                   className="btn-secondary flex-1"
                 >
-                  <ArrowLeft className="w-4 h-4" />
+                  <Icon icon="solar:arrow-left-bold-duotone" className="w-4 h-4" />
                   <span>Back</span>
                 </button>
                 <button
@@ -264,14 +254,14 @@ export default function ForgotPassword() {
           {step === 3 && (
             <div className="text-center py-4 space-y-4">
               <div className="w-12 h-12 rounded-full bg-success-light text-success mx-auto flex items-center justify-center">
-                <CheckCircle2 className="w-6 h-6" />
+                <Icon icon="solar:check-circle-bold-duotone" className="w-6 h-6" />
               </div>
               <p className="text-xs text-ink-secondary">
                 Your password change was verified. Redirecting you to sign in automatically...
               </p>
               <Link to="/login" className="btn-primary inline-flex text-xs">
                 <span>Sign In Immediately</span>
-                <ArrowRight className="w-4 h-4" />
+                <Icon icon="solar:arrow-right-bold-duotone" className="w-4 h-4" />
               </Link>
             </div>
           )}
@@ -282,7 +272,7 @@ export default function ForgotPassword() {
               to="/login"
               className="inline-flex items-center gap-1.5 text-ink-secondary hover:text-ink-primary font-medium"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <Icon icon="solar:arrow-left-bold-duotone" className="w-3.5 h-3.5" />
               <span>Return to Sign In</span>
             </Link>
           </div>

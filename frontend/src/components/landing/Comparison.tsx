@@ -1,5 +1,5 @@
 import { APP_NAME } from "../../constants/brand";
-import { Check, ArrowRight } from 'lucide-react';
+import { Icon } from "@iconify/react";
 import { Link } from 'react-router-dom';
 
 const Comparison = () => {
@@ -7,12 +7,12 @@ const Comparison = () => {
     {
       name: 'Parakeet AI',
       pricing: '$49 / month',
-      distinction: 'Subscription-locked recurring fee vs. pay-per-minute on-demand.'
+      distinction: 'Subscription-locked recurring fee vs. 100% free unlimited access.'
     },
     {
       name: 'Final Round AI',
       pricing: '$99 / month',
-      distinction: 'Expensive enterprise tiered lock-in without lifetime minutes.'
+      distinction: 'Expensive enterprise tiered lock-in vs. free resume-grounded prep.'
     },
     {
       name: 'Interview Warmup',
@@ -35,7 +35,7 @@ const Comparison = () => {
             Why candidates choose {APP_NAME}.
           </h2>
           <p className="font-sans text-sm sm:text-base text-ink-secondary mt-2">
-            The same high-signal interview preparation at a fraction of the cost, with transparent pay-as-you-go minutes.
+            High-signal interview preparation completely free of cost, with no subscriptions or usage caps.
           </p>
         </div>
 
@@ -44,11 +44,11 @@ const Comparison = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-border bg-surface-subtle text-[11px] font-mono text-ink-secondary uppercase tracking-wider">
+                <tr className="border-b border-border bg-surface-subtle text-xs font-sans font-semibold text-ink-secondary">
                   <th className="py-3 px-6">Platform</th>
                   <th className="py-3 px-6">Pricing Model</th>
                   <th className="py-3 px-6">Architectural Advantage</th>
-                  <th className="py-3 px-6 text-right">Preparation Link</th>
+                  <th className="py-3 px-6 text-right">Get Started</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-xs">
@@ -57,22 +57,22 @@ const Comparison = () => {
                     <td className="py-4 px-6 font-semibold text-ink-primary">
                       {item.name}
                     </td>
-                    <td className="py-4 px-6 text-ink-secondary font-mono">
+                    <td className="py-4 px-6 text-ink-secondary font-sans">
                       {item.pricing}
                     </td>
                     <td className="py-4 px-6 text-ink-primary">
                       <div className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-primary shrink-0" />
+                        <Icon icon="solar:check-circle-bold-duotone" className="w-4 h-4 text-primary shrink-0" />
                         <span>{item.distinction}</span>
                       </div>
                     </td>
                     <td className="py-4 px-6 text-right">
                       <Link
-                        to="/pricing"
-                        className="inline-flex items-center gap-1 text-[11px] font-mono text-primary font-bold hover:underline"
+                        to="/auth/signup"
+                        className="inline-flex items-center gap-1 text-xs font-sans text-primary font-semibold hover:underline"
                       >
-                        <span>View Rates</span>
-                        <ArrowRight className="w-3 h-3" />
+                        <span>Start Free</span>
+                        <Icon icon="solar:arrow-right-bold-duotone" className="w-3 h-3" />
                       </Link>
                     </td>
                   </tr>

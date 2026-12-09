@@ -8,19 +8,28 @@ from redis import asyncio as aioredis
 from app.api.v1.endpoints.resume import router as resume_router
 from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.ai import router as ai_router
-from app.api.v1.endpoints.payments import router as payments_router
 from app.api.v1.endpoints.mock_interview import router as mock_interview_router
+from app.api.v1.endpoints.workspace import router as workspace_router
 
+from sqlalchemy import inspect, text
 from app.db.base import Base
 from app.db.session import engine
 from app.models.user import User
 from app.models.resume import Resume
 from app.models.skill import Skill
 from app.models.interview_question import InterviewQuestion
-from app.models.payment import PaymentOrder, MinuteUsage
 from app.models.mock_interview import MockInterviewSession, MockInterviewTurn, MockInterviewReport
 
 Base.metadata.create_all(bind=engine)
+
+# Ensure legacy SQLite databases have newer nullable columns like users.full_name
+try:
+    with engine.begin() as conn:
+        cols = {c["name"] for c in inspect(conn).get_columns("users")}
+        if "full_name" not in cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN full_name VARCHAR"))
+except Exception:
+    pass
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -47,5 +56,5 @@ app.add_middleware(
 app.include_router(resume_router)
 app.include_router(auth_router)
 app.include_router(ai_router, prefix="/ai")
-app.include_router(payments_router)
 app.include_router(mock_interview_router)
+app.include_router(workspace_router)

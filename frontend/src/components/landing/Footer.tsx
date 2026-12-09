@@ -1,17 +1,16 @@
 import { Link } from 'react-router-dom';
 import { APP_NAME } from '../../constants/brand';
+import BrandLogo from '../BrandLogo';
 
 const Footer = () => {
   return (
     <footer className="bg-surface pt-16 pb-12 border-t border-border text-xs text-ink-secondary">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
           {/* Brand info */}
           <div className="md:col-span-1 space-y-3">
-            <Link to="/" className="flex items-center gap-2 group">
-              <span className="w-7 h-7 rounded-md bg-accent text-canvas font-mono font-bold text-sm flex items-center justify-center">
-                IA
-              </span>
+            <Link to="/" className="inline-flex items-center gap-2.5 group">
+              <BrandLogo size={28} />
               <span className="font-editorial text-lg font-bold text-ink-primary tracking-tight">
                 {APP_NAME}
               </span>
@@ -20,26 +19,26 @@ const Footer = () => {
               An intelligent, resume-grounded interview preparation platform built for technical candidates and engineering leaders.
             </p>
             <div className="pt-2">
-              <span className="font-mono text-[10px] text-ink-muted">
-                ARCHITECTURAL EDITION 2.4 &bull; 2026
+              <span className="font-sans text-[11px] text-ink-muted">
+                Edition 2.4 &bull; 2026
               </span>
             </div>
           </div>
           
           {/* Product */}
           <div className="space-y-3">
-            <h4 className="font-mono text-[11px] font-semibold text-ink-primary uppercase tracking-wider">
-              Product & Suite
+            <h4 className="font-sans text-xs font-semibold text-ink-primary uppercase tracking-wide">
+              Product &amp; Suite
             </h4>
             <ul className="space-y-2">
               <li>
-                <Link to="/pricing" className="hover:text-primary transition-colors">
-                  Interview Minutes & Pricing
+                <Link to="/upload" className="hover:text-primary transition-colors">
+                  Resume Intelligence Engine
                 </Link>
               </li>
               <li>
-                <Link to="/upload" className="hover:text-primary transition-colors">
-                  Resume Intelligence Engine
+                <Link to="/mock-interview" className="hover:text-primary transition-colors">
+                  Mock Interview Practice
                 </Link>
               </li>
               <li>
@@ -57,43 +56,42 @@ const Footer = () => {
 
           {/* Legal */}
           <div className="space-y-3">
-            <h4 className="font-mono text-[11px] font-semibold text-ink-primary uppercase tracking-wider">
-              Compliance & Security
+            <h4 className="font-sans text-xs font-semibold text-ink-primary uppercase tracking-wide">
+              Compliance &amp; Security
             </h4>
             <ul className="space-y-2">
               <li><span className="hover:text-primary cursor-pointer transition-colors">Candidate Privacy Policy</span></li>
               <li><span className="hover:text-primary cursor-pointer transition-colors">Terms of Service</span></li>
-              <li><span className="hover:text-primary cursor-pointer transition-colors">Refund & Minute Expiration Policy</span></li>
               <li><span className="hover:text-primary cursor-pointer transition-colors">Data Encryption & Storage Standards</span></li>
             </ul>
           </div>
 
           {/* Infrastructure status */}
           <div className="space-y-3">
-            <h4 className="font-mono text-[11px] font-semibold text-ink-primary uppercase tracking-wider">
+            <h4 className="font-sans text-xs font-semibold text-ink-primary uppercase tracking-wide">
               System Telemetry
             </h4>
-            <div className="p-3.5 rounded bg-surface-subtle border border-border space-y-2 font-mono text-[11px]">
+            <div className="p-3.5 rounded bg-surface-subtle border border-border space-y-2 font-sans text-xs">
               <div className="flex items-center justify-between">
-                <span>LLM PROVIDER:</span>
-                <span className="text-primary font-bold">GEMINI 2.0 FLASH</span>
+                <span>LLM Provider:</span>
+                <span className="text-primary font-semibold">Gemini 2.0 Flash</span>
               </div>
               <div className="flex items-center justify-between">
-                <span>DATABASE:</span>
-                <span className="text-ink-primary font-bold">NEON POSTGRESQL</span>
+                <span>Database:</span>
+                <span className="text-ink-primary font-semibold">Neon PostgreSQL</span>
               </div>
               <div className="flex items-center justify-between">
-                <span>L1 CACHE:</span>
-                <span className="text-accent font-bold">REDIS ENGINE</span>
+                <span>L1 Cache:</span>
+                <span className="text-accent font-semibold">Redis Engine</span>
               </div>
             </div>
           </div>
         </div>
         
         {/* Bottom strip */}
-        <div className="pt-8 border-t border-border flex flex-col sm:flex-row justify-between items-center gap-4 text-[11px] text-ink-muted">
+        <div className="pt-8 border-t border-border flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-ink-muted">
           <p>© 2026 {APP_NAME}. All engineering benchmarks and interview syllabi reserved.</p>
-          <p className="font-mono">SWISS MINIMALIST INTERFACE SPECIFICATION</p>
+          <p className="font-sans">Free &amp; Open Interview Preparation</p>
         </div>
       </div>
     </footer>

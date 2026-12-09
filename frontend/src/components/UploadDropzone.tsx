@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { UploadCloud, FileText, X, CheckCircle2, AlertCircle } from "lucide-react";
+import { Icon } from "@iconify/react";
 
 interface UploadDropzoneProps {
   onFile: (file: File | null) => void;
@@ -54,6 +54,7 @@ export default function UploadDropzone({ onFile, selectedFile: externalFile }: U
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       validateAndSetFile(e.target.files[0]);
+      e.target.value = "";
     }
   };
 
@@ -101,7 +102,7 @@ export default function UploadDropzone({ onFile, selectedFile: externalFile }: U
           /* Selected File View */
           <div className="flex flex-col items-center justify-center space-y-3">
             <div className="w-12 h-12 rounded bg-primary-light text-primary flex items-center justify-center border border-primary-border">
-              <FileText className="w-6 h-6" />
+              <Icon icon="solar:document-text-bold-duotone" className="w-6 h-6" />
             </div>
 
             <div className="space-y-1">
@@ -114,7 +115,7 @@ export default function UploadDropzone({ onFile, selectedFile: externalFile }: U
                 </span>
               </div>
               <p className="font-mono text-[11px] text-primary flex items-center justify-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Ready for AI Analysis
+                <Icon icon="solar:check-circle-bold-duotone" className="w-3.5 h-3.5" /> Ready for AI Analysis
               </p>
             </div>
 
@@ -124,7 +125,7 @@ export default function UploadDropzone({ onFile, selectedFile: externalFile }: U
                 onClick={handleRemoveFile}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-border bg-surface text-xs font-semibold text-error hover:bg-error-light hover:border-error/20 transition-colors"
               >
-                <X className="w-3.5 h-3.5" />
+                <Icon icon="solar:close-circle-bold-duotone" className="w-3.5 h-3.5" />
                 <span>Remove File</span>
               </button>
               <button
@@ -139,7 +140,7 @@ export default function UploadDropzone({ onFile, selectedFile: externalFile }: U
           /* Empty / Prompt View */
           <div className="flex flex-col items-center justify-center space-y-3">
             <div className="w-12 h-12 rounded bg-surface-subtle text-ink-secondary flex items-center justify-center border border-border">
-              <UploadCloud className="w-6 h-6 text-primary" />
+              <Icon icon="solar:cloud-upload-bold-duotone" className="w-6 h-6 text-primary" />
             </div>
 
             <div className="space-y-1">
@@ -164,7 +165,7 @@ export default function UploadDropzone({ onFile, selectedFile: externalFile }: U
       {/* Error alert */}
       {errorMsg && (
         <div className="p-3 rounded bg-error-light border border-error/20 flex items-center gap-2 text-xs text-error font-medium">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+          <Icon icon="solar:danger-circle-bold-duotone" className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}

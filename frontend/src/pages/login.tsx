@@ -1,19 +1,14 @@
 import { useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { FcGoogle } from "react-icons/fc";
-import {
-  Mail,
-  Lock,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  AlertCircle,
-  ShieldCheck,
-} from "lucide-react";
+import { Icon } from "@iconify/react";
 import api from "../api/api";
 import { GoogleLogin } from "@react-oauth/google";
 import { APP_NAME } from "../constants/brand";
+import BrandLogo from "../components/BrandLogo";
+
+const DEMO_EMAIL = "demo@gmail.com";
+const DEMO_PASSWORD = "12345";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -24,11 +19,10 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [copiedDemo, setCopiedDemo] = useState(false);
 
-  const handleLogin = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-
-    if (!email || !password) {
+  const performLogin = async (loginEmail: string, loginPassword: string) => {
+    if (!loginEmail || !loginPassword) {
       setError("Please provide both email and password.");
       return;
     }
@@ -37,33 +31,95 @@ export default function Login() {
 
     try {
       setLoading(true);
+      const cleanEmail = loginEmail.trim();
+      const isDemoCreds =
+        cleanEmail.toLowerCase() === DEMO_EMAIL && loginPassword === DEMO_PASSWORD;
 
-      const res = await api.post("/auth/login", {
-        email,
-        password,
-      });
+      let res;
+      try {
+        res = await api.post("/auth/login", {
+          email: cleanEmail,
+          password: loginPassword,
+        });
+      } catch (loginErr: unknown) {
+        const statusCode =
+          typeof loginErr === "object" && loginErr !== null && "response" in loginErr
+            ? (loginErr as { response?: { status?: number } }).response?.status
+            : undefined;
+
+        // Fallback: if a backend instance hasn't seeded the demo user yet, register it via /auth/register and retry
+        if (isDemoCreds && statusCode === 401) {
+          try {
+            await api.post("/auth/register", {
+              email: DEMO_EMAIL,
+              password: DEMO_PASSWORD,
+            });
+          } catch {
+            // Ignore 409/etc. and let retry login report the exact server response
+          }
+          res = await api.post("/auth/login", {
+            email: DEMO_EMAIL,
+            password: DEMO_PASSWORD,
+          });
+        } else {
+          throw loginErr;
+        }
+      }
 
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("loggedIn", "true");
-      localStorage.setItem("userEmail", email);
+      localStorage.setItem("userEmail", res.data.email || cleanEmail);
       if (res.data.name) {
         localStorage.setItem("userName", res.data.name);
+      } else if (isDemoCreds) {
+        localStorage.setItem("userName", "Demo Evaluator");
+      } else {
+        localStorage.removeItem("userName");
       }
 
       const returnTo = (location.state as { from?: string } | null)?.from;
       navigate(returnTo ?? "/dashboard");
     } catch (err: unknown) {
       console.log("LOGIN ERROR:", err);
-      const detail =
-        typeof err === "object" && err !== null && "response" in err
-          ? (err as { response?: { data?: { detail?: string } } }).response?.data?.detail
-          : undefined;
-      setError(
-        detail || "Invalid email or password. Please try again."
-      );
+      const errObj =
+        typeof err === "object" && err !== null
+          ? (err as { response?: { status?: number; data?: { detail?: string } } })
+          : {};
+      if (!errObj.response) {
+        const apiTarget = api.defaults.baseURL || "http://localhost:8000";
+        setError(`Cannot reach backend server (${apiTarget}). Make sure uvicorn is running.`);
+      } else {
+        const statusText = errObj.response.status ? ` (HTTP ${errObj.response.status})` : "";
+        setError(
+          (errObj.response.data?.detail || "Invalid email or password.") + statusText
+        );
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleLogin = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    await performLogin(email, password);
+  };
+
+  const handleFillDemo = () => {
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    setError("");
+  };
+
+  const handleDemoLogin = async () => {
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    await performLogin(DEMO_EMAIL, DEMO_PASSWORD);
+  };
+
+  const handleCopyDemo = () => {
+    navigator.clipboard.writeText(`Email: ${DEMO_EMAIL}\nPassword: ${DEMO_PASSWORD}`);
+    setCopiedDemo(true);
+    setTimeout(() => setCopiedDemo(false), 1800);
   };
 
   const handleGoogleSuccess = async (credentialResponse: { credential?: string }) => {
@@ -98,9 +154,7 @@ export default function Login() {
         {/* Brand Header Lockup */}
         <div className="text-center space-y-3">
           <Link to="/" className="inline-flex items-center gap-2.5 group">
-            <span className="w-9 h-9 rounded bg-primary text-black font-sans font-bold text-lg flex items-center justify-center group-hover:bg-primary-hover transition-colors">
-              A
-            </span>
+            <BrandLogo size={30} />
             <span className="font-sans text-xl font-bold text-ink-primary tracking-tight">
               {APP_NAME}
             </span>
@@ -130,7 +184,7 @@ export default function Login() {
                 exit={{ opacity: 0, y: -6 }}
                 className="p-3.5 rounded bg-error-light border border-error/20 flex items-start gap-2.5 text-xs text-error font-medium"
               >
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <Icon icon="solar:danger-circle-bold-duotone" className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </motion.div>
             )}
@@ -140,11 +194,11 @@ export default function Login() {
           <form onSubmit={handleLogin} className="space-y-4">
             {/* Email Address */}
             <div>
-              <label className="block text-[11px] font-mono font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
+              <label className="block text-xs font-sans font-semibold text-ink-secondary mb-1.5">
                 Candidate Email
               </label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
+                <Icon icon="solar:letter-bold-duotone" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
                 <input
                   type="email"
                   required
@@ -159,7 +213,7 @@ export default function Login() {
             {/* Password */}
             <div>
               <div className="flex justify-between items-center mb-1.5">
-                <label className="text-[11px] font-mono font-semibold uppercase tracking-wider text-ink-secondary">
+                <label className="text-xs font-sans font-semibold text-ink-secondary">
                   Password
                 </label>
                 <Link
@@ -170,7 +224,7 @@ export default function Login() {
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
+                <Icon icon="solar:lock-password-bold-duotone" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted" />
                 <input
                   type={showPassword ? "text" : "password"}
                   required
@@ -185,7 +239,7 @@ export default function Login() {
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-primary transition-colors"
                   aria-label="Toggle password visibility"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? <Icon icon="solar:eye-closed-bold-duotone" className="w-4 h-4" /> : <Icon icon="solar:eye-bold-duotone" className="w-4 h-4" />}
                 </button>
               </div>
             </div>
@@ -197,15 +251,68 @@ export default function Login() {
               className="btn-primary w-full mt-2 text-base font-bold"
             >
               <span>{loading ? "Verifying Credentials..." : "Log In"}</span>
-              {!loading && <ArrowRight className="w-4 h-4" />}
+              {!loading && <Icon icon="solar:arrow-right-bold-duotone" className="w-4 h-4" />}
             </button>
           </form>
+
+          {/* Recruiter / Evaluator Demo Credentials Box */}
+          <div className="p-4 rounded-xl bg-primary-light/50 border border-primary-border space-y-3 text-left">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-primary">
+                <Icon icon="solar:user-rounded-bold-duotone" className="w-4 h-4" />
+                <span>Demo Credentials</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyDemo}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-secondary hover:text-primary transition-colors"
+                title="Copy demo credentials"
+              >
+                <Icon
+                  icon={copiedDemo ? "solar:check-circle-bold-duotone" : "solar:copy-bold-duotone"}
+                  className={`w-3.5 h-3.5 ${copiedDemo ? "text-success" : ""}`}
+                />
+                <span>{copiedDemo ? "Copied" : "Copy"}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-1 text-xs font-mono bg-surface p-2.5 rounded-lg border border-border">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-ink-muted">Email:</span>
+                <span className="text-ink-primary font-semibold select-all truncate">{DEMO_EMAIL}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-ink-muted">Password:</span>
+                <span className="text-ink-primary font-semibold select-all">{DEMO_PASSWORD}</span>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button
+                type="button"
+                onClick={handleFillDemo}
+                disabled={loading}
+                className="btn-secondary flex-1 text-xs !min-h-[36px] !px-3"
+              >
+                Fill Credentials
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDemoLogin()}
+                disabled={loading}
+                className="btn-primary flex-1 text-xs !min-h-[36px] !px-3"
+              >
+                <span>Instant Demo Login</span>
+                <Icon icon="solar:arrow-right-bold-duotone" className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
 
           {/* Divider */}
           <div className="flex items-center gap-3 my-2">
             <div className="flex-1 h-px bg-border" />
-            <span className="font-mono text-[10px] text-ink-muted uppercase tracking-wider">
-              Or Authenticate with Google
+            <span className="font-sans text-xs text-ink-muted">
+              Or continue with Google
             </span>
             <div className="flex-1 h-px bg-border" />
           </div>
@@ -222,7 +329,7 @@ export default function Login() {
               }}
               className="w-full min-h-[46px] rounded border border-border bg-surface hover:bg-surface-subtle text-ink-primary text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-3 transition-colors shadow-subtle"
             >
-              <FcGoogle className="text-lg" />
+              <Icon icon="logos:google-icon" className="text-lg" />
               <span>Continue with Google</span>
             </button>
 
@@ -249,8 +356,8 @@ export default function Login() {
         </div>
 
         {/* Security Meta Footnote */}
-        <div className="flex items-center justify-center gap-2 text-[11px] font-mono text-ink-muted">
-          <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+        <div className="flex items-center justify-center gap-2 text-xs font-sans text-ink-muted">
+          <Icon icon="solar:shield-check-bold-duotone" className="w-3.5 h-3.5 text-primary" />
           <span>AES-256 Encrypted Session &bull; Token Persistence</span>
         </div>
 

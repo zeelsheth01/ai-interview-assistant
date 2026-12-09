@@ -1,4 +1,4 @@
-import { Star } from 'lucide-react';
+import { Icon } from "@iconify/react";
 import { APP_NAME } from '../../constants/brand';
 
 const Testimonials = () => {
@@ -45,7 +45,7 @@ const Testimonials = () => {
               <div className="space-y-4">
                 <div className="flex items-center gap-1">
                   {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-3.5 h-3.5 fill-accent text-accent" />
+                    <Icon icon="solar:star-bold" key={i} className="w-3.5 h-3.5 text-accent" />
                   ))}
                 </div>
                 <p className="font-sans text-base text-ink-primary leading-relaxed">
@@ -54,7 +54,7 @@ const Testimonials = () => {
               </div>
 
               <div className="pt-6 mt-6 border-t border-border flex items-center gap-3">
-                <div className="w-9 h-9 rounded bg-surface-subtle border border-border text-xs font-mono font-bold text-primary flex items-center justify-center">
+                <div className="w-9 h-9 rounded bg-surface-subtle border border-border text-xs font-sans font-bold text-primary flex items-center justify-center">
                   {t.initials}
                 </div>
                 <div className="text-left">
@@ -62,7 +62,7 @@ const Testimonials = () => {
                     {t.name}
                   </h4>
                   <p
-                    className="text-[11px] text-ink-secondary font-mono"
+                    className="text-xs text-ink-secondary font-sans"
                     dangerouslySetInnerHTML={{ __html: t.role }}
                   />
                 </div>

@@ -1,21 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import {
-  Sparkles,
-  ArrowRight,
-  Clock,
-  Briefcase,
-  Layers,
-  Sliders,
-  Check,
-  Plus,
-  X,
-  History,
-  Award,
-  ChevronRight,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+import { Icon } from "@iconify/react";
 import { mockInterviewApi, type MockInterviewSession } from "../services/mockInterviewApi";
 
 const PRESET_ROLES = [
@@ -182,11 +167,11 @@ export default function MockInterviewSetup() {
   };
 
   return (
-    <div className="space-y-10 animate-fade-in text-ink-primary font-sans max-w-5xl mx-auto pb-12">
+    <div className="w-full space-y-8 animate-fade-in text-ink-primary font-sans pb-12">
       {/* Editorial Header */}
       <div className="space-y-3 text-left border-b border-border pb-6">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-surface border border-border text-[11px] font-mono uppercase tracking-widest text-primary">
-          <Sparkles className="w-3.5 h-3.5 text-accent" />
+          <Icon icon="solar:stars-bold-duotone" className="w-3.5 h-3.5 text-accent" />
           <span>Real-Time Evaluation Chamber &bull; 18 Knowledge Categories</span>
         </div>
         <h1 className="font-editorial text-3xl sm:text-4xl text-ink-primary font-semibold tracking-tight leading-tight">
@@ -201,7 +186,7 @@ export default function MockInterviewSetup() {
 
       {errorMessage && (
         <div className="p-4 rounded bg-error-subtle border border-error/30 text-error flex items-start gap-3 text-xs leading-relaxed">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <Icon icon="solar:danger-circle-bold-duotone" className="w-4 h-4 shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold">Configuration Error</p>
             <p>{errorMessage}</p>
@@ -217,7 +202,7 @@ export default function MockInterviewSetup() {
           {/* STEP 1: Job Role */}
           <div className="card-swiss bg-surface p-6 sm:p-7 shadow-subtle space-y-5">
             <div className="flex items-center gap-2.5 pb-3 border-b border-border">
-              <Briefcase className="w-4 h-4 text-primary" />
+              <Icon icon="solar:case-bold-duotone" className="w-4 h-4 text-primary" />
               <h2 className="text-sm font-semibold tracking-tight uppercase text-ink-primary">
                 1. Target Job Role
               </h2>
@@ -241,7 +226,7 @@ export default function MockInterviewSetup() {
                     }`}
                   >
                     <span>{role}</span>
-                    {active && <Check className="w-3.5 h-3.5 text-primary shrink-0" />}
+                    {active && <Icon icon="solar:check-circle-bold-duotone" className="w-3.5 h-3.5 text-primary shrink-0" />}
                   </button>
                 );
               })}
@@ -276,7 +261,7 @@ export default function MockInterviewSetup() {
           <div className="card-swiss bg-surface p-6 sm:p-7 shadow-subtle space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2.5">
-                <Layers className="w-4 h-4 text-primary" />
+                <Icon icon="solar:layers-bold-duotone" className="w-4 h-4 text-primary" />
                 <h2 className="text-sm font-semibold tracking-tight uppercase text-ink-primary">
                   2. Technology Stack & Frameworks
                 </h2>
@@ -307,7 +292,7 @@ export default function MockInterviewSetup() {
                     }`}
                   >
                     <span>{tech}</span>
-                    {isSelected ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3 text-ink-muted" />}
+                    {isSelected ? <Icon icon="solar:check-circle-bold-duotone" className="w-3 h-3" /> : <Icon icon="solar:add-circle-bold-duotone" className="w-3 h-3 text-ink-muted" />}
                   </button>
                 );
               })}
@@ -353,7 +338,7 @@ export default function MockInterviewSetup() {
                       onClick={() => handleToggleTech(t)}
                       className="text-ink-muted hover:text-error"
                     >
-                      <X className="w-3 h-3" />
+                      <Icon icon="solar:close-circle-bold-duotone" className="w-3 h-3" />
                     </button>
                   </span>
                 ))}
@@ -364,7 +349,7 @@ export default function MockInterviewSetup() {
           {/* STEP 3: Format & Difficulty */}
           <div className="card-swiss bg-surface p-6 sm:p-7 shadow-subtle space-y-6">
             <div className="flex items-center gap-2.5 pb-3 border-b border-border">
-              <Sliders className="w-4 h-4 text-primary" />
+              <Icon icon="solar:tuning-2-bold-duotone" className="w-4 h-4 text-primary" />
               <h2 className="text-sm font-semibold tracking-tight uppercase text-ink-primary">
                 3. Interview Format & Difficulty
               </h2>
@@ -393,7 +378,7 @@ export default function MockInterviewSetup() {
                           active ? "border-primary bg-primary" : "border-border bg-surface"
                         }`}
                       >
-                        {active && <div className="w-1.5 h-1.5 rounded-full bg-black" />}
+                        {active && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
                       </div>
                       <div className="space-y-0.5">
                         <p className={`text-xs font-semibold ${active ? "text-primary" : "text-ink-primary"}`}>
@@ -457,7 +442,7 @@ export default function MockInterviewSetup() {
                             : "border-border bg-surface-subtle text-ink-secondary hover:text-ink-primary"
                         }`}
                       >
-                        <Clock className={`w-3.5 h-3.5 ${active ? "text-white" : "text-ink-muted"}`} />
+                        <Icon icon="solar:clock-circle-bold-duotone" className={`w-3.5 h-3.5 ${active ? "text-white" : "text-ink-muted"}`} />
                         <span className="font-mono">{mins} Min</span>
                       </button>
                     );
@@ -506,7 +491,7 @@ export default function MockInterviewSetup() {
 
             <div className="p-3 rounded bg-surface-subtle border border-border text-[11px] text-ink-secondary leading-relaxed">
               <p className="font-semibold text-ink-primary mb-1 flex items-center gap-1.5">
-                <Check className="w-3.5 h-3.5 text-primary" /> Mandatory Protocol
+                <Icon icon="solar:check-circle-bold-duotone" className="w-3.5 h-3.5 text-primary" /> Mandatory Protocol
               </p>
               Every interview begins with a self-introduction. The interviewer uses your academic and project
               explanation to synthesize your personalized technical questions.
@@ -520,13 +505,13 @@ export default function MockInterviewSetup() {
             >
               {startingSession ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Icon icon="solar:refresh-bold-duotone" className="w-4 h-4 animate-spin" />
                   <span>Configuring Chamber...</span>
                 </>
               ) : (
                 <>
                   <span>Begin Mock Interview</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  <Icon icon="solar:arrow-right-bold-duotone" className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </>
               )}
             </button>
@@ -536,7 +521,7 @@ export default function MockInterviewSetup() {
           <div className="card-swiss bg-surface p-6 shadow-subtle space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-border">
               <div className="flex items-center gap-2 text-ink-primary text-xs font-semibold uppercase tracking-wider">
-                <History className="w-3.5 h-3.5 text-primary" />
+                <Icon icon="solar:history-bold-duotone" className="w-3.5 h-3.5 text-primary" />
                 <span>Session Records</span>
               </div>
               <button
@@ -550,7 +535,7 @@ export default function MockInterviewSetup() {
 
             {loadingHistory ? (
               <div className="py-8 flex justify-center text-ink-muted">
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <Icon icon="solar:refresh-bold-duotone" className="w-5 h-5 animate-spin" />
               </div>
             ) : pastSessions.length === 0 ? (
               <p className="text-xs text-ink-muted py-4 text-center">
@@ -596,9 +581,9 @@ export default function MockInterviewSetup() {
                             to={`/mock-interview/${s.id}/report`}
                             className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
                           >
-                            <Award className="w-3 h-3" />
+                            <Icon icon="solar:cup-star-bold-duotone" className="w-3 h-3" />
                             <span>View Report</span>
-                            <ChevronRight className="w-3 h-3" />
+                            <Icon icon="solar:alt-arrow-right-bold-duotone" className="w-3 h-3" />
                           </Link>
                         ) : (
                           <Link
@@ -606,7 +591,7 @@ export default function MockInterviewSetup() {
                             className="text-[11px] font-semibold text-ink-primary hover:underline flex items-center gap-1"
                           >
                             <span>Resume</span>
-                            <ChevronRight className="w-3 h-3" />
+                            <Icon icon="solar:alt-arrow-right-bold-duotone" className="w-3 h-3" />
                           </Link>
                         )}
                       </div>

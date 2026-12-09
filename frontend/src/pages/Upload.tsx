@@ -1,14 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  CheckCircle2,
-  ArrowRight,
-  AlertCircle,
-  LoaderCircle,
-  Cpu,
-} from "lucide-react";
+import { Icon } from "@iconify/react";
 import UploadDropzone from "../components/UploadDropzone";
+import ATSScorePanel, { type ATSReport } from "../components/ATSScorePanel";
 import api from "../api/api";
 
 export default function Upload() {
@@ -16,7 +11,14 @@ export default function Upload() {
   const [loading, setLoading] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const [numQuestions, setNumQuestions] = useState(10);
+  const [customCountMode, setCustomCountMode] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Live ATS Score & 90+ Recommendations state (strictly tied to attached PDF, never stale/auto-loaded)
+  const [targetRole, setTargetRole] = useState("");
+  const [atsLoading, setAtsLoading] = useState(false);
+  const [atsError, setAtsError] = useState<string | null>(null);
+  const [atsReport, setAtsReport] = useState<ATSReport | null>(null);
 
   const navigate = useNavigate();
 
@@ -33,13 +35,13 @@ export default function Upload() {
     },
     {
       num: "03",
-      title: "Identifying professional skills",
-      detail: "Taxonomy vectorization across 15+ engineering frameworks.",
+      title: "Identifying domain & skills",
+      detail: "Detecting your field (BBA, MBA, BCA, MCA, B.Tech, etc.) and key competencies.",
     },
     {
       num: "04",
       title: "Generating personalized questions",
-      detail: "Synthesizing production interview questions via Gemini LLM.",
+      detail: "Synthesizing custom interview questions grounded in your resume.",
     },
   ];
 
@@ -62,6 +64,29 @@ export default function Upload() {
     return () => clearInterval(interval);
   }, [loading, processingSteps.length]);
 
+  useEffect(() => {
+    // Purge any legacy static cachedAtsReport so no score appears when no resume is attached
+    localStorage.removeItem("cachedAtsReport");
+  }, []);
+
+  const runAtsAnalysis = async (selectedFile: File, roleOverride?: string) => {
+    setAtsLoading(true);
+    setAtsError(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", selectedFile, selectedFile.name);
+      formData.append("target_role", (roleOverride ?? targetRole).trim());
+
+      const res = await api.post<ATSReport>("/resume/ats-score", formData);
+      setAtsReport(res.data);
+    } catch (err) {
+      console.error("ATS SCORE ERROR:", err);
+      setAtsError("Could not calculate ATS score. Please verify the backend server is running.");
+    } finally {
+      setAtsLoading(false);
+    }
+  };
+
   const handleUpload = async () => {
     if (!file) {
       setErrorMessage("Please select a valid PDF resume to proceed.");
@@ -77,8 +102,9 @@ export default function Upload() {
       const formData = new FormData();
       formData.append("file", file, file.name);
 
+      const safeCount = Math.max(1, Math.min(200, Number(numQuestions) || 10));
       const res = await api.post(
-        `/resume/upload?num_questions=${numQuestions}`,
+        `/resume/upload?num_questions=${safeCount}`,
         formData
       );
 
@@ -88,9 +114,17 @@ export default function Upload() {
 
       await new Promise((resolve) => setTimeout(resolve, 800));
 
+      if (res.data.resume_id) {
+        localStorage.setItem("latestResumeId", String(res.data.resume_id));
+      }
+      if (res.data.field) {
+        localStorage.setItem("cachedField", res.data.field);
+      }
+
       navigate("/dashboard", {
         state: {
           resumeId: res.data.resume_id,
+          field: res.data.field,
           questions: res.data.questions,
           skills: res.data.skills,
         },
@@ -111,7 +145,7 @@ export default function Upload() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-10">
+    <div className="w-full space-y-8">
       
       {/* Editorial Page Header */}
       <div className="space-y-3 text-left border-b border-border pb-6">
@@ -139,12 +173,12 @@ export default function Upload() {
             {/* Error Notification */}
             {errorMessage && (
               <div className="p-4 rounded bg-error-light border border-error/20 flex items-start gap-3 text-xs text-error font-medium">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <Icon icon="solar:danger-circle-bold-duotone" className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
-            {/* Swiss Upload Card */}
+            {/* Upload Card */}
             <div className="card-swiss bg-surface p-6 sm:p-10 shadow-card space-y-8">
               
               {/* Dropzone interaction */}
@@ -152,38 +186,82 @@ export default function Upload() {
                 selectedFile={file}
                 onFile={(selected) => {
                   setFile(selected);
-                  if (selected) setErrorMessage(null);
+                  if (selected) {
+                    setErrorMessage(null);
+                    setAtsReport(null);
+                    void runAtsAnalysis(selected);
+                  } else {
+                    setAtsError(null);
+                    setAtsReport(null);
+                    localStorage.removeItem("cachedAtsReport");
+                  }
                 }}
               />
 
               {/* Configuration Controls Grid */}
-              <div className="pt-6 border-t border-border grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
+              <div className="pt-6 border-t border-border grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
                 {/* Number of Questions */}
-                <div>
-                  <label className="block text-[11px] font-mono font-semibold uppercase tracking-wider text-ink-secondary mb-1.5">
-                    Interview Challenge Volume
+                <div className="space-y-2">
+                  <label className="block text-xs font-sans font-semibold text-ink-secondary">
+                    Initial Questions Batch
                   </label>
-                  <select
-                    value={numQuestions}
-                    onChange={(e) => setNumQuestions(Number(e.target.value))}
-                    className="input-field cursor-pointer font-sans"
-                  >
-                    <option value={10}>10 Questions (Standard Loop)</option>
-                    <option value={15}>15 Questions (Thorough Assessment)</option>
-                    <option value={20}>20 Questions (Senior Panel Readiness)</option>
-                    <option value={30}>30 Questions (Full Day Simulation)</option>
-                    <option value={40}>40 Questions (Comprehensive Bank)</option>
-                  </select>
+                  <div className="flex flex-wrap gap-2">
+                    {[10, 15, 25, 40].map((preset) => {
+                      const active = !customCountMode && numQuestions === preset;
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => {
+                            setCustomCountMode(false);
+                            setNumQuestions(preset);
+                          }}
+                          className={`px-3 py-2 rounded border text-xs font-sans font-semibold transition-colors ${
+                            active
+                              ? "bg-primary text-white border-primary"
+                              : "bg-surface-subtle border-border text-ink-secondary hover:text-ink-primary"
+                          }`}
+                        >
+                          {preset}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => setCustomCountMode(true)}
+                      className={`px-3 py-2 rounded border text-xs font-sans font-semibold transition-colors ${
+                        customCountMode
+                          ? "bg-primary text-white border-primary"
+                          : "bg-surface-subtle border-border text-ink-secondary hover:text-ink-primary"
+                      }`}
+                    >
+                      Custom
+                    </button>
+                  </div>
+                  {customCountMode && (
+                    <input
+                      type="number"
+                      min={1}
+                      max={200}
+                      value={numQuestions}
+                      onChange={(e) => setNumQuestions(Math.max(1, Math.min(200, Number(e.target.value) || 1)))}
+                      placeholder="Enter number of questions (e.g. 50)"
+                      className="input-field !min-h-[40px] text-xs mt-2"
+                    />
+                  )}
+                  <p className="text-[11px] text-ink-muted">
+                    You can generate unlimited additional questions on your Dashboard after upload.
+                  </p>
                 </div>
 
                 {/* Processing Mode Notice */}
                 <div className="p-4 rounded bg-surface-subtle border border-border space-y-1">
-                  <div className="flex items-center gap-2 text-xs font-mono font-bold text-primary">
-                    <Cpu className="w-3.5 h-3.5 text-accent" />
-                    <span>Gemini 2.0 Flash Extraction</span>
+                  <div className="flex items-center gap-2 text-xs font-sans font-semibold text-primary">
+                    <Icon icon="solar:cpu-bolt-bold-duotone" className="w-3.5 h-3.5 text-accent" />
+                    <span>All-Field Resume Analysis</span>
                   </div>
-                  <p className="text-[11px] text-ink-secondary leading-snug">
-                    Resumes are matched against full-stack, distributed systems, and core CS heuristics.
+                  <p className="text-xs text-ink-secondary leading-snug">
+                    Works for any background—BBA, MBA, BCA, MCA, B.Tech, Finance, Marketing, HR, Engineering, Healthcare, Law, Design, and more.
                   </p>
                 </div>
               </div>
@@ -200,19 +278,34 @@ export default function Upload() {
                   className="btn-primary w-full sm:w-auto"
                 >
                   <span>Start Interview Assessment</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <Icon icon="solar:arrow-right-bold-duotone" className="w-4 h-4" />
                 </button>
               </div>
 
             </div>
+
+            {/* ATS Score & 90+ Improvement Recommendations */}
+            <ATSScorePanel
+              report={file ? atsReport : null}
+              loading={atsLoading}
+              error={atsError}
+              hasFile={Boolean(file)}
+              targetRole={targetRole}
+              onTargetRoleChange={setTargetRole}
+              onAnalyze={() => {
+                if (file) {
+                  void runAtsAnalysis(file);
+                }
+              }}
+            />
 
             {/* Assessment Expectations Note */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
               <div className="p-4 rounded border border-border bg-surface-subtle space-y-1">
                 <span className="editorial-meta text-primary block">ACCURACY</span>
                 <h4 className="font-sans text-xs font-bold text-ink-primary">100% Resume-Grounded</h4>
-                <p className="text-[11px] text-ink-secondary">
-                  No generic trivia. Questions probe your claimed frameworks and code architectures.
+                <p className="text-xs text-ink-secondary">
+                  No generic trivia. Questions probe your claimed degree, projects, internships, and domain skills.
                 </p>
               </div>
               <div className="p-4 rounded border border-border bg-surface-subtle space-y-1">
@@ -242,7 +335,7 @@ export default function Upload() {
           >
             <div className="text-center max-w-md mx-auto space-y-3">
               <div className="w-12 h-12 rounded bg-primary-light text-primary mx-auto flex items-center justify-center border border-primary-border">
-                <LoaderCircle className="w-6 h-6 animate-spin text-primary" />
+                <Icon icon="solar:refresh-bold-duotone" className="w-6 h-6 animate-spin text-primary" />
               </div>
               <h2 className="font-editorial text-2xl font-bold text-ink-primary">
                 Analyzing Candidate Profile
@@ -252,7 +345,7 @@ export default function Upload() {
               </p>
             </div>
 
-            {/* Swiss Step-by-Step Progress Timeline */}
+            {/* Step-by-Step Progress Timeline */}
             <div className="max-w-xl mx-auto space-y-3">
               {processingSteps.map((step, index) => {
                 const isFinished = index < activeStep;
@@ -271,7 +364,7 @@ export default function Upload() {
                   >
                     <div className="mt-0.5 shrink-0">
                       {isFinished ? (
-                        <CheckCircle2 className="w-4 h-4 text-primary" />
+                        <Icon icon="solar:check-circle-bold-duotone" className="w-4 h-4 text-primary" />
                       ) : isCurrent ? (
                         <span className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin inline-block" />
                       ) : (

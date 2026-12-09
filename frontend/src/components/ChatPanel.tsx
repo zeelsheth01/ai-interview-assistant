@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Terminal } from "lucide-react";
+import { Icon } from "@iconify/react";
 import { APP_NAME } from "../constants/brand";
 
 export default function ChatPanel() {
@@ -10,7 +10,7 @@ export default function ChatPanel() {
       className="card-swiss bg-surface p-6 space-y-4 text-left shadow-subtle"
     >
       <div className="flex items-center gap-2 pb-3 border-b border-border">
-        <Terminal className="w-4 h-4 text-primary" />
+        <Icon icon="solar:code-2-bold-duotone" className="w-4 h-4 text-primary" />
         <h2 className="font-editorial text-lg font-bold text-ink-primary">
           {APP_NAME} AI Coach
         </h2>

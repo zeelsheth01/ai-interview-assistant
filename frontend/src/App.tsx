@@ -6,7 +6,6 @@ import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
 import Dashboard from "./pages/Dashboard";
 import Upload from "./pages/Upload";
-import PricingPage from "./pages/PricingPage";
 import InterviewWorkspace from "./pages/InterviewWorkspace";
 import MockInterviewSetup from "./pages/MockInterviewSetup";
 import MockInterviewChat from "./pages/MockInterviewChat";
@@ -30,7 +29,6 @@ export default function App() {
 
         <Route path="/auth/forgot-password" element={<ForgotPassword />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/pricing" element={<PricingPage />} />
 
         {/* PROTECTED ROUTES */}
         <Route
