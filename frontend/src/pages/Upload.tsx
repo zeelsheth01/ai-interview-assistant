@@ -79,9 +79,23 @@ export default function Upload() {
 
       const res = await api.post<ATSReport>("/resume/ats-score", formData);
       setAtsReport(res.data);
-    } catch (err) {
+    } catch (err: unknown) {
       console.error("ATS SCORE ERROR:", err);
-      setAtsError("Could not calculate ATS score. Please verify the backend server is running.");
+      const errObj =
+        typeof err === "object" && err !== null
+          ? (err as { response?: { status?: number; data?: { detail?: string } } })
+          : {};
+      if (!errObj.response) {
+        const apiTarget = api.defaults.baseURL || "http://localhost:8000";
+        setAtsError(
+          `Cannot reach backend server (${apiTarget}). Start uvicorn (uvicorn app.main:app --reload) and try again.`
+        );
+      } else {
+        const statusText = errObj.response.status ? ` (HTTP ${errObj.response.status})` : "";
+        setAtsError(
+          (errObj.response.data?.detail || "Could not calculate ATS score.") + statusText
+        );
+      }
     } finally {
       setAtsLoading(false);
     }

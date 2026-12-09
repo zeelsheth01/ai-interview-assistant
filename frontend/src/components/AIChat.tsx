@@ -24,7 +24,7 @@ interface Message {
   timestamp: string;
 }
 
-export default function AIChat({ answerDraft }: AIChatProps) {
+export default function AIChat({ activeQuestionText, answerDraft }: AIChatProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
@@ -65,18 +65,62 @@ export default function AIChat({ answerDraft }: AIChatProps) {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-  const sendMessage = async (overrideMessage?: string) => {
+  const buildCoachFallback = (promptText: string, questionContext?: string) => {
+    const trimmed = promptText.trim();
+    const lower = trimmed.toLowerCase();
+
+    if (/^(hi+|hello+|hey+|good\s+(morning|afternoon|evening)|greetings)[\s!.,?]*$/i.test(trimmed)) {
+      return questionContext
+        ? `Hi! I'm your Interview Coach. Ready to practice the active question:\n\n"${questionContext}"\n\nWrite your draft answer below for instant feedback, or use **Score my answer depth** / **Model STAR Answer**.`
+        : "Hi! I'm your Interview Coach. Select any question from your syllabus and paste your draft answer below, or ask about a concept or STAR structure.";
+    }
+
+    if (lower.includes("star") || lower.includes("model answer")) {
+      const qFocus = questionContext ? ` for:\n**"${questionContext}"**\n\n` : ":\n\n";
+      return (
+        `**90-Second STAR Answer Guide**${qFocus}` +
+        `- **Situation (15s):** Name the project, scale, and constraint you faced.\n` +
+        `- **Task (15s):** Clarify what *you* were accountable for fixing or delivering.\n` +
+        `- **Action (45s):** Detail the exact technical/strategic steps and key trade-offs you evaluated.\n` +
+        `- **Result (15s):** Close with measurable impact (e.g., latency %, reliability, or team velocity).`
+      );
+    }
+
+    if (lower.includes("score") || trimmed.split(/\s+/).length >= 18) {
+      const words = trimmed.split(/\s+/).filter(Boolean);
+      const qTerms = (questionContext || trimmed)
+        .toLowerCase()
+        .match(/[a-z0-9_+#.-]{3,}/g) || [];
+      const matched = Array.from(new Set(qTerms)).filter((t) => lower.includes(t)).slice(0, 4);
+      return (
+        `**Interview Coaching Review**\n` +
+        `- **Answer Length:** ${words.length} words${words.length >= 35 ? " (well-balanced for a 45–60s spoken answer)" : " (consider expanding with a real project example)"}.\n` +
+        (matched.length > 0
+          ? `- **Relevant Concepts Covered:** ${matched.join(", ")}.\n`
+          : "") +
+        `- **Next Upgrade:** Add one concrete trade-off (why this choice vs. alternatives) and a quantified production outcome.`
+      );
+    }
+
+    return questionContext
+      ? `Here's how to approach **"${questionContext}"**:\n\nStart with a crisp 1-sentence core definition, explain one architectural/practical trade-off, and back it up with a real example from your resume.`
+      : "Break your response into: (1) crisp core definition, (2) practical mechanism + trade-off, and (3) a real project example with measurable results.";
+  };
+
+  const sendMessage = async (overrideMessage?: string, displayLabel?: string) => {
     const textToSend = overrideMessage || input;
     if (!textToSend.trim() || loading) return;
 
     const userMsg: Message = {
       role: "user",
-      content: textToSend,
+      content: displayLabel || textToSend,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     };
 
     setMessages((prev) => [...prev, userMsg]);
-    setInput("");
+    if (!overrideMessage) {
+      setInput("");
+    }
     setLoading(true);
 
     try {
@@ -84,9 +128,16 @@ export default function AIChat({ answerDraft }: AIChatProps) {
         message: textToSend,
       });
 
+      const rawReply: string = res.data?.reply || "";
+      const isGenericOffline =
+        !rawReply.trim() ||
+        /operating in offline mode|currently in offline mode|rate-limited/i.test(rawReply);
+
       const assistantMsg: Message = {
         role: "assistant",
-        content: res.data.reply || "No response generated.",
+        content: isGenericOffline
+          ? buildCoachFallback(textToSend, activeQuestionText)
+          : rawReply,
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
 
@@ -97,8 +148,7 @@ export default function AIChat({ answerDraft }: AIChatProps) {
         ...prev,
         {
           role: "assistant",
-          content:
-            "I could not connect to the AI coaching service. If you are running locally, verify your Gemini API key or internet connection. (Offline fallback: Try framing your answer with Situation, Task, Action, and Quantified Result).",
+          content: buildCoachFallback(textToSend, activeQuestionText),
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
@@ -257,22 +307,26 @@ export default function AIChat({ answerDraft }: AIChatProps) {
         </span>
         <button
           type="button"
-          onClick={() =>
-            sendMessage(
-              "How would an interviewer score this answer on architectural depth and production considerations?"
-            )
-          }
+          onClick={() => {
+            const label = "How would an interviewer score this answer on architectural depth and production considerations?";
+            const payload = activeQuestionText
+              ? `${label}\n\nActive Question: "${activeQuestionText}"`
+              : label;
+            void sendMessage(payload, label);
+          }}
           className="text-[11px] font-sans px-2.5 py-1 rounded bg-surface border border-border text-ink-secondary hover:text-ink-primary hover:border-primary shrink-0 whitespace-nowrap transition-colors"
         >
           Score my answer depth
         </button>
         <button
           type="button"
-          onClick={() =>
-            sendMessage(
-              "Provide a concise 90-second model answer using the STAR (Situation, Task, Action, Result) methodology."
-            )
-          }
+          onClick={() => {
+            const label = "Provide a concise 90-second model answer using the STAR (Situation, Task, Action, Result) methodology.";
+            const payload = activeQuestionText
+              ? `${label}\n\nQuestion: "${activeQuestionText}"`
+              : label;
+            void sendMessage(payload, label);
+          }}
           className="text-[11px] font-sans px-2.5 py-1 rounded bg-surface border border-border text-ink-secondary hover:text-ink-primary hover:border-primary shrink-0 whitespace-nowrap transition-colors"
         >
           Model STAR Answer

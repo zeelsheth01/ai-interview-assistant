@@ -152,6 +152,62 @@ export default function Dashboard() {
     });
   };
 
+  const buildLocalEvaluation = (questionText: string, answerText: string) => {
+    const clean = answerText.trim();
+    const words = clean.split(/\s+/).filter(Boolean);
+    const wordCount = words.length;
+    const ansLower = clean.toLowerCase();
+    const stopWords = new Set([
+      "what", "when", "where", "which", "with", "would", "could", "should", "about",
+      "explain", "describe", "between", "using", "your", "this", "that", "from", "have",
+      "work", "works", "risk", "risks",
+    ]);
+    const qTerms = Array.from(
+      new Set(
+        (questionText.toLowerCase().match(/[a-z0-9_+#.-]{3,}/g) || [])
+          .map((w) => w.replace(/^[.,!?;:]+|[.,!?;:]+$/g, ""))
+          .filter((w) => w.length >= 3 && !stopWords.has(w))
+      )
+    );
+    const matched = qTerms.filter((t) => ansLower.includes(t));
+    const missing = qTerms.filter((t) => !ansLower.includes(t)).slice(0, 3);
+    const hasExample = /\b(for example|e\.g\.|such as|like |project|instance)\b/.test(ansLower);
+    const hasTradeoff = /\b(however|trade-?off|risk|downside|overhead|careful|unless|instead)\b/.test(ansLower);
+
+    let score = 4;
+    if (wordCount >= 25) score += 1;
+    if (wordCount >= 45) score += 1;
+    if (matched.length > 0) score += Math.min(2, matched.length);
+    if (hasExample || hasTradeoff) score += 1;
+    score = Math.max(3, Math.min(9, score));
+
+    const strengths = [
+      matched.length > 0
+        ? `Directly addressed key question terms (${matched.slice(0, 4).join(", ")}).`
+        : "Delivered a clear foundational explanation.",
+      wordCount >= 35
+        ? `Concise, well-paced summary (${wordCount} words).`
+        : "Good core definition—consider expanding slightly with an example.",
+    ];
+    const gaps = [];
+    if (!hasTradeoff) {
+      gaps.push("Mention a practical trade-off, risk, or edge case (e.g., unintended side effects or performance impact).");
+    }
+    if (!hasExample) {
+      gaps.push("Add one brief real-world or project example to show hands-on experience.");
+    }
+    if (missing.length > 0) {
+      gaps.push(`Explicitly cover: ${missing.join(", ")}.`);
+    }
+
+    return [
+      `1. Score: ${score}/10`,
+      `2. What Worked Well:\n- ${strengths.join("\n- ")}`,
+      `3. To Reach 9–10/10:\n- ${(gaps.length ? gaps : ["Tighten with one quantified outcome from your work."]).join("\n- ")}`,
+      `4. Stronger Closing Line:\n"In production (${resumeField || "real systems"}), I weigh safety, edge cases, and maintainability before choosing this approach."`,
+    ].join("\n");
+  };
+
   const handleEvaluateAnswer = async (questionText: string) => {
     const answerText = (answersByQuestion[questionText] || "").trim();
     if (!answerText || evaluatingQuestion) return;
@@ -160,15 +216,22 @@ export default function Dashboard() {
     try {
       const evalPrompt = `Evaluate this candidate's interview answer concisely.\n\nCandidate Field: ${resumeField || "General"}\nQuestion: "${questionText}"\nCandidate Answer:\n"${answerText}"\n\nRespond with:\n1. Score out of 10\n2. What worked well\n3. Missing technical/STAR details to improve\n4. One sharper improved closing line.`;
       const res = await api.post("/ai/chat", { message: evalPrompt });
+      const rawReply: string = res.data?.reply || "";
+      const isGenericOffline =
+        !rawReply.trim() ||
+        /operating in offline mode|rate-limited|unavailable/i.test(rawReply);
+
       setFeedbackByQuestion((prev) => ({
         ...prev,
-        [questionText]: res.data.reply || "Evaluation completed.",
+        [questionText]: isGenericOffline
+          ? buildLocalEvaluation(questionText, answerText)
+          : rawReply,
       }));
     } catch (err) {
       console.error("ANSWER EVAL ERROR:", err);
       setFeedbackByQuestion((prev) => ({
         ...prev,
-        [questionText]: "Could not reach AI evaluator right now. Check backend connection and try again.",
+        [questionText]: buildLocalEvaluation(questionText, answerText),
       }));
     } finally {
       setEvaluatingQuestion(null);
