@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { mockInterviewApi, type MockInterviewSession } from "../services/mockInterviewApi";
+import api from "../api/api";
 
 const PRESET_ROLES = [
   "Full Stack Developer",
@@ -159,8 +160,22 @@ export default function MockInterviewSetup() {
       navigate(`/mock-interview/${session.id}`);
     } catch (err: unknown) {
       console.error("Failed to start mock interview:", err);
-      const errorMsg =
-        err instanceof Error ? err.message : "Failed to initialize interview chamber. Please try again.";
+      const errObj =
+        typeof err === "object" && err !== null
+          ? (err as { response?: { status?: number; data?: { detail?: string } }; message?: string })
+          : {};
+      const apiTarget = api.defaults.baseURL || "http://localhost:8000";
+      let errorMsg: string;
+      if (!errObj.response) {
+        errorMsg = `Cannot reach backend server (${apiTarget}). Verify your backend is running.`;
+      } else if (errObj.response.status === 404) {
+        errorMsg = `Backend at ${apiTarget} does not have /mock-interview/sessions yet (HTTP 404). Redeploy or restart your backend with the latest code.`;
+      } else {
+        errorMsg =
+          errObj.response.data?.detail ||
+          errObj.message ||
+          "Failed to initialize interview chamber. Please try again.";
+      }
       setErrorMessage(errorMsg);
       setStartingSession(false);
     }

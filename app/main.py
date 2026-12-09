@@ -33,8 +33,11 @@ except Exception:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    redis = aioredis.from_url("redis://localhost", encoding="utf8", decode_responses=True)
-    FastAPICache.init(RedisBackend(redis), prefix="fastapi-cache")
+    try:
+        redis = aioredis.from_url("redis://localhost", encoding="utf8", decode_responses=True)
+        FastAPICache.init(RedisBackend(redis), prefix="fastapi-cache")
+    except Exception as e:
+        print(f"Redis cache skipped: {e}")
     yield
 
 app = FastAPI(lifespan=lifespan)
