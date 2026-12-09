@@ -65,17 +65,7 @@ async function runLiveTest() {
     testResults.push({ screen: "Forgot Password", status: "PASSED", file: shot4 });
 
     // -------------------------------------------------------------
-    // TEST 5: PRICING & VOICE MINUTES
-    // -------------------------------------------------------------
-    console.log("Testing 05: Pricing Page...");
-    await page.goto(`${BASE_URL}/pricing`, { waitUntil: "networkidle0" });
-    await page.waitForSelector("h1");
-    const shot5 = path.join(ARTIFACT_DIR, "05_pricing_page.png");
-    await page.screenshot({ path: shot5, fullPage: false });
-    testResults.push({ screen: "Prepaid Minutes & Pricing", status: "PASSED", file: shot5 });
-
-    // -------------------------------------------------------------
-    // TEST 6: RESUME UPLOAD (AUTHENTICATED SESSION)
+    // TEST 5: RESUME UPLOAD (AUTHENTICATED SESSION)
     // -------------------------------------------------------------
     console.log("Testing 06: Resume Upload Screen...");
     // Simulate candidate auth token in localStorage

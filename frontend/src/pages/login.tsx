@@ -32,17 +32,49 @@ export default function Login() {
     try {
       setLoading(true);
       const cleanEmail = loginEmail.trim();
+      const isDemoCreds =
+        cleanEmail.toLowerCase() === DEMO_EMAIL && loginPassword === DEMO_PASSWORD;
 
-      const res = await api.post("/auth/login", {
-        email: cleanEmail,
-        password: loginPassword,
-      });
+      let res;
+      try {
+        res = await api.post("/auth/login", {
+          email: cleanEmail,
+          password: loginPassword,
+        });
+      } catch (loginErr: unknown) {
+        const statusCode =
+          typeof loginErr === "object" && loginErr !== null && "response" in loginErr
+            ? (loginErr as { response?: { status?: number } }).response?.status
+            : undefined;
+
+        // Fallback: if a backend instance hasn't seeded the demo user yet, register it via /auth/register and retry
+        if (isDemoCreds && statusCode === 401) {
+          try {
+            await api.post("/auth/register", {
+              email: DEMO_EMAIL,
+              password: DEMO_PASSWORD,
+            });
+          } catch {
+            // Ignore 409/etc. and let retry login report the exact server response
+          }
+          res = await api.post("/auth/login", {
+            email: DEMO_EMAIL,
+            password: DEMO_PASSWORD,
+          });
+        } else {
+          throw loginErr;
+        }
+      }
 
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("loggedIn", "true");
       localStorage.setItem("userEmail", res.data.email || cleanEmail);
       if (res.data.name) {
         localStorage.setItem("userName", res.data.name);
+      } else if (isDemoCreds) {
+        localStorage.setItem("userName", "Demo Evaluator");
+      } else {
+        localStorage.removeItem("userName");
       }
 
       const returnTo = (location.state as { from?: string } | null)?.from;
@@ -54,10 +86,12 @@ export default function Login() {
           ? (err as { response?: { status?: number; data?: { detail?: string } } })
           : {};
       if (!errObj.response) {
-        setError("Cannot reach backend server (http://localhost:8000). Start uvicorn and try again.");
+        const apiTarget = api.defaults.baseURL || "http://localhost:8000";
+        setError(`Cannot reach backend server (${apiTarget}). Make sure uvicorn is running.`);
       } else {
+        const statusText = errObj.response.status ? ` (HTTP ${errObj.response.status})` : "";
         setError(
-          errObj.response.data?.detail || "Invalid email or password. Please try again."
+          (errObj.response.data?.detail || "Invalid email or password.") + statusText
         );
       }
     } finally {
