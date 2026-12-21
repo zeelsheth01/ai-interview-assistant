@@ -576,3 +576,198 @@ Resume:
 
     return detected_field, skills[:25], collected[:count]
 
+
+def generate_multi_resume_questions(
+    resumes_data: list[dict[str, str]],
+    count: int = 10,
+    existing_questions: list[str] | None = None,
+    focus: str | None = None,
+) -> tuple[str, list[str], list[str], list[dict], str]:
+    """
+    Scan, analyze, and generate `count` non-duplicate interview questions drawing
+    balanced coverage across ALL uploaded resumes (`[{"file_name": ..., "text": ...}]`).
+
+    Returns:
+        (combined_field, merged_skills, questions, resumes_summary, combined_text)
+    """
+    if not resumes_data:
+        return "General / Multi-Disciplinary", [], [], [], ""
+
+    if len(resumes_data) == 1:
+        item = resumes_data[0]
+        raw_text = item.get("text", "")
+        file_name = item.get("file_name", "resume.pdf")
+        field, skills, questions = generate_resume_questions(
+            resume_text=raw_text,
+            count=count,
+            existing_questions=existing_questions,
+            focus=focus,
+        )
+        summary = [
+            {
+                "file_name": file_name,
+                "field": field,
+                "skills": skills[:15],
+                "word_count": len(raw_text.split()),
+            }
+        ]
+        return field, skills, questions, summary, raw_text
+
+    # Analyze each resume independently first so every resume contributes its field & skills
+    resumes_summary: list[dict] = []
+    combined_fields: list[str] = []
+    merged_skills: list[str] = []
+    seen_skill_lower: set[str] = set()
+    budget_per_resume = max(2200, 14000 // len(resumes_data))
+
+    full_sections: list[str] = []
+    prompt_sections: list[str] = []
+
+    for idx, item in enumerate(resumes_data, start=1):
+        fname = item.get("file_name", f"resume_{idx}.pdf")
+        rtext = (item.get("text") or "").strip()
+        rfield = detect_resume_field(rtext) if rtext else "General / Multi-Disciplinary"
+        rskills = extract_skills(rtext) if rtext else []
+
+        if rfield not in combined_fields:
+            combined_fields.append(rfield)
+
+        for s in rskills:
+            if s.lower() not in seen_skill_lower:
+                seen_skill_lower.add(s.lower())
+                merged_skills.append(s)
+
+        resumes_summary.append(
+            {
+                "file_name": fname,
+                "field": rfield,
+                "skills": rskills[:12],
+                "word_count": len(rtext.split()),
+            }
+        )
+        full_sections.append(f"=== RESUME {idx}: {fname} ({rfield}) ===\n{rtext}")
+        prompt_sections.append(
+            f"=== RESUME {idx}: {fname} (Detected Field: {rfield}) ===\n{rtext[:budget_per_resume]}"
+        )
+
+    combined_field_label = " + ".join(combined_fields[:3])
+    if len(combined_fields) > 3:
+        combined_field_label += f" (+{len(combined_fields) - 3} more)"
+
+    combined_full_text = "\n\n".join(full_sections)
+    combined_prompt_text = "\n\n".join(prompt_sections)
+
+    seen_norm = {_normalize_question(q) for q in (existing_questions or []) if q.strip()}
+    collected: list[str] = []
+
+    batch_limit = 25
+    max_rounds = max(1, (count + batch_limit - 1) // batch_limit + 1)
+    resume_names_str = ", ".join(s["file_name"] for s in resumes_summary)
+
+    for _ in range(max_rounds):
+        remaining = count - len(collected)
+        if remaining <= 0:
+            break
+        batch_size = min(remaining, batch_limit)
+
+        avoid_list = (existing_questions or []) + collected
+        avoid_block = ""
+        if avoid_list:
+            recent_avoid = avoid_list[-60:]
+            avoid_block = (
+                "\nDo NOT repeat or closely paraphrase any of these already-generated questions:\n"
+                + "\n".join(f"- {q}" for q in recent_avoid)
+            )
+
+        focus_block = f"\nFocus area requested by candidate: {focus}\n" if focus else ""
+
+        prompt = f"""You are an expert multi-domain interviewer evaluating a candidate who uploaded {len(resumes_data)} resumes ({resume_names_str}).
+
+CRITICAL INSTRUCTION:
+Scan and analyze ALL {len(resumes_data)} resumes below equally. Generate {batch_size} unique, practical interview questions that cover projects, roles, tools, achievements, and concepts from EVERY uploaded resume (plus cross-resume connections where relevant).
+{focus_block}
+Return ONLY valid JSON matching this exact structure (no markdown or extra prose):
+{{
+  "field": "Combined domains across all uploaded resumes",
+  "skills": ["Up to 20 combined relevant skills found across all resumes"],
+  "questions": ["Question 1", "Question 2"]
+}}
+{avoid_block}
+
+Combined Resumes:
+{combined_prompt_text}
+"""
+        try:
+            raw = LLMProvider.generate(prompt)
+            payload = _extract_json_payload(raw)
+
+            batch_questions: list[str] = []
+            if payload:
+                llm_skills = payload.get("skills")
+                if isinstance(llm_skills, list):
+                    for s in llm_skills:
+                        if isinstance(s, str):
+                            clean_s = s.strip()
+                            if clean_s and clean_s.lower() not in seen_skill_lower:
+                                seen_skill_lower.add(clean_s.lower())
+                                merged_skills.append(clean_s)
+
+                raw_qs = payload.get("questions")
+                if isinstance(raw_qs, list):
+                    batch_questions = [str(q) for q in raw_qs if str(q).strip()]
+            else:
+                batch_questions = [
+                    line for line in raw.splitlines()
+                    if line.strip() and not line.strip().startswith(("{", "}", "[", "]"))
+                ]
+
+            added_in_round = 0
+            for raw_q in batch_questions:
+                cleaned = _clean_question_line(raw_q)
+                if len(cleaned) < 12:
+                    continue
+                norm = _normalize_question(cleaned)
+                if norm not in seen_norm:
+                    seen_norm.add(norm)
+                    collected.append(cleaned)
+                    added_in_round += 1
+                    if len(collected) >= count:
+                        break
+
+            if added_in_round == 0:
+                break
+        except Exception as e:
+            print("LLM Multi-Resume Question Error:", e)
+            break
+
+    # Distribute fallback generation round-robin across every resume so each resume gets coverage
+    if len(collected) < count:
+        needed = count - len(collected)
+        per_quota = max(1, (needed + len(resumes_data) - 1) // len(resumes_data))
+        for summary, item in zip(resumes_summary, resumes_data):
+            if len(collected) >= count:
+                break
+            take = min(per_quota, count - len(collected))
+            fb = get_randomized_fallback_questions(
+                skills_list=summary["skills"] or merged_skills,
+                num_questions=take,
+                field=summary["field"],
+                existing_questions=(existing_questions or []) + collected,
+                resume_text=item.get("text", ""),
+                focus=focus,
+            )
+            collected.extend(fb)
+
+    if len(collected) < count:
+        extra = get_randomized_fallback_questions(
+            skills_list=merged_skills,
+            num_questions=count - len(collected),
+            field=resumes_summary[0]["field"],
+            existing_questions=(existing_questions or []) + collected,
+            resume_text=combined_full_text,
+            focus=focus,
+        )
+        collected.extend(extra)
+
+    return combined_field_label, merged_skills[:30], collected[:count], resumes_summary, combined_full_text
+
