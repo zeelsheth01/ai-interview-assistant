@@ -5,6 +5,13 @@ import AIChat from "../components/AIChat";
 import VoiceInterviewModal, { type SpeechMetrics } from "../components/VoiceInterviewModal";
 import api from "../api/api";
 
+interface AnalyzedResumeSummary {
+  file_name: string;
+  field?: string;
+  skills?: string[];
+  word_count?: number;
+}
+
 export default function Dashboard() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -14,6 +21,17 @@ export default function Dashboard() {
   const initialField = location.state?.field;
   const initialQuestions = location.state?.questions;
   const initialSkills = location.state?.skills;
+  const initialResumes = location.state?.resumes as AnalyzedResumeSummary[] | undefined;
+
+  const [analyzedResumes, setAnalyzedResumes] = useState<AnalyzedResumeSummary[]>(() => {
+    if (initialResumes && initialResumes.length > 0) return initialResumes;
+    try {
+      const cached = localStorage.getItem("cachedResumes");
+      return cached ? JSON.parse(cached) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const [resumeField, setResumeField] = useState<string>(() => {
     if (initialField) return initialField;
@@ -78,6 +96,9 @@ export default function Dashboard() {
       if (initialField) {
         localStorage.setItem("cachedField", initialField);
       }
+      if (initialResumes && initialResumes.length > 0) {
+        localStorage.setItem("cachedResumes", JSON.stringify(initialResumes));
+      }
       setActiveQuestion(initialQuestions[0]);
       return;
     }
@@ -89,10 +110,15 @@ export default function Dashboard() {
         const fetchedQuestions = res.data.questions || [];
         const fetchedSkills = res.data.skills || [];
         const fetchedField = res.data.field || "";
+        const fetchedResumes: AnalyzedResumeSummary[] = res.data.resumes || [];
 
         setQuestions(fetchedQuestions);
         setSkills(fetchedSkills);
         setResumeField(fetchedField);
+        if (fetchedResumes.length > 0) {
+          setAnalyzedResumes(fetchedResumes);
+          localStorage.setItem("cachedResumes", JSON.stringify(fetchedResumes));
+        }
         localStorage.setItem("cachedQuestions", JSON.stringify(fetchedQuestions));
         localStorage.setItem("cachedSkills", JSON.stringify(fetchedSkills));
         if (fetchedField) {
@@ -110,7 +136,7 @@ export default function Dashboard() {
     };
 
     fetchQuestions();
-  }, [resumeId, initialField, initialQuestions, initialSkills]);
+  }, [resumeId, initialField, initialQuestions, initialSkills, initialResumes]);
 
   // Set default active question and open first answer space
   useEffect(() => {
@@ -488,10 +514,14 @@ export default function Dashboard() {
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-primary" />
             <span className="font-sans text-sm font-bold text-ink-primary">
-              {questions.length > 0 ? "Profile Synced" : "Pending Ingestion"}
+              {questions.length > 0
+                ? analyzedResumes.length > 1
+                  ? `${analyzedResumes.length} Resumes Synced`
+                  : "Profile Synced"
+                : "Pending Ingestion"}
             </span>
           </div>
-          <span className="font-mono text-[10px] text-ink-muted block">
+          <span className="font-mono text-[10px] text-ink-muted block truncate">
             {resumeId ? `Session ID: #${resumeId}` : "No resume on file"}
           </span>
         </div>
@@ -526,6 +556,35 @@ export default function Dashboard() {
           </span>
         </div>
       </div>
+
+      {/* Multi-Resume Combined Analysis Banner */}
+      {analyzedResumes.length > 1 && (
+        <div className="card-swiss bg-surface p-4 border border-border space-y-2.5 text-left">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-primary flex items-center gap-1.5">
+              <Icon icon="solar:layers-bold-duotone" className="w-4 h-4" />
+              <span>Combined Syllabus from {analyzedResumes.length} Uploaded Resumes</span>
+            </span>
+            <span className="font-mono text-[11px] text-ink-muted">
+              All documents scanned &amp; merged
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {analyzedResumes.map((r, rIdx) => (
+              <div
+                key={`${r.file_name}-${rIdx}`}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-subtle border border-border text-xs"
+              >
+                <span className="font-mono text-[10px] font-bold text-primary">#{rIdx + 1}</span>
+                <span className="font-semibold text-ink-primary">{r.file_name}</span>
+                {r.field && (
+                  <span className="text-[11px] text-ink-secondary">&bull; {r.field}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Recommended Spotlight Question Card (If questions exist) */}
       {questions.length > 0 && (
