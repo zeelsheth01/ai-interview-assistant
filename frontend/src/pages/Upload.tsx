@@ -105,10 +105,14 @@ export default function Upload() {
         typeof err === "object" && err !== null
           ? (err as { response?: { status?: number; data?: { detail?: string } } })
           : {};
+      const apiTarget = api.defaults.baseURL || "http://localhost:8000";
       if (!errObj.response) {
-        const apiTarget = api.defaults.baseURL || "http://localhost:8000";
         setAtsError(
           `Cannot reach backend server (${apiTarget}). Start uvicorn (uvicorn app.main:app --reload) and try again.`
+        );
+      } else if (errObj.response.status === 405 || errObj.response.status === 404) {
+        setAtsError(
+          `Backend at ${apiTarget} does not have POST /resume/ats-score yet (HTTP ${errObj.response.status}). Redeploy your Render/hosted backend from main or run local uvicorn.`
         );
       } else {
         const statusText = errObj.response.status ? ` (HTTP ${errObj.response.status})` : "";
@@ -134,24 +138,19 @@ export default function Upload() {
     }
 
     const nextKeys = new Set(nextFiles.map(getFileKey));
+    const filesToScore = nextFiles.filter((f) => !atsReportsByKey[getFileKey(f)]);
 
-    // Prune reports for removed files and identify newly added files
-    const newlyAdded: File[] = [];
     setAtsReportsByKey((prev) => {
       const pruned: Record<string, ATSReport> = {};
       for (const f of nextFiles) {
         const k = getFileKey(f);
         if (prev[k]) {
           pruned[k] = prev[k];
-        } else {
-          newlyAdded.push(f);
         }
       }
       return pruned;
     });
 
-    // Determine newly added synchronously too for immediate ATS run
-    const filesToScore = nextFiles.filter((f) => !atsReportsByKey[getFileKey(f)]);
     const activeKeyStillPresent = selectedAtsKey && nextKeys.has(selectedAtsKey);
     const defaultKey = activeKeyStillPresent
       ? selectedAtsKey
@@ -181,44 +180,116 @@ export default function Upload() {
       setActiveStep(0);
 
       const safeCount = Math.max(1, Math.min(200, Number(numQuestions) || 10));
-      let res;
+      let payloadData: {
+        resume_id?: number;
+        field?: string;
+        questions?: string[];
+        skills?: string[];
+        resumes?: Array<{ file_name: string; field?: string; skills?: string[] }>;
+      };
 
       if (files.length === 1) {
         const formData = new FormData();
         formData.append("file", files[0], files[0].name);
-        res = await api.post(`/resume/upload?num_questions=${safeCount}`, formData);
+        const res = await api.post(`/resume/upload?num_questions=${safeCount}`, formData);
+        payloadData = res.data;
       } else {
         const formData = new FormData();
         for (const f of files) {
           formData.append("files", f, f.name);
         }
-        res = await api.post(`/resume/upload-multiple?num_questions=${safeCount}`, formData);
+        try {
+          const res = await api.post(`/resume/upload-multiple?num_questions=${safeCount}`, formData);
+          payloadData = res.data;
+        } catch (multiErr: unknown) {
+          const status =
+            typeof multiErr === "object" && multiErr !== null && "response" in multiErr
+              ? (multiErr as { response?: { status?: number } }).response?.status
+              : undefined;
+
+          // Fallback: if backend is an older build lacking /resume/upload-multiple (404/405),
+          // upload each resume individually to /resume/upload and merge results client-side.
+          if (status === 404 || status === 405) {
+            const perFileCount = Math.max(2, Math.ceil(safeCount / files.length));
+            const mergedQuestions: string[] = [];
+            const seenQ = new Set<string>();
+            const mergedSkills: string[] = [];
+            const seenSkill = new Set<string>();
+            const fieldsList: string[] = [];
+            const resumesMeta: Array<{ file_name: string; field?: string; skills?: string[] }> = [];
+            let lastResumeId: number | undefined;
+
+            for (const f of files) {
+              const singleFd = new FormData();
+              singleFd.append("file", f, f.name);
+              const singleRes = await api.post(`/resume/upload?num_questions=${perFileCount}`, singleFd);
+              const d = singleRes.data || {};
+              if (d.resume_id) lastResumeId = d.resume_id;
+              if (typeof d.field === "string" && d.field.trim() && !fieldsList.includes(d.field.trim())) {
+                fieldsList.push(d.field.trim());
+              }
+              if (Array.isArray(d.skills)) {
+                for (const s of d.skills) {
+                  const key = String(s).trim().toLowerCase();
+                  if (key && !seenSkill.has(key)) {
+                    seenSkill.add(key);
+                    mergedSkills.push(String(s).trim());
+                  }
+                }
+              }
+              if (Array.isArray(d.questions)) {
+                for (const q of d.questions) {
+                  const norm = String(q).trim().toLowerCase();
+                  if (norm && !seenQ.has(norm)) {
+                    seenQ.add(norm);
+                    mergedQuestions.push(String(q).trim());
+                  }
+                }
+              }
+              resumesMeta.push({
+                file_name: f.name,
+                field: d.field || "",
+                skills: Array.isArray(d.skills) ? d.skills.slice(0, 12) : [],
+              });
+            }
+
+            payloadData = {
+              resume_id: lastResumeId,
+              field: fieldsList.join(" + "),
+              questions: mergedQuestions.slice(0, safeCount),
+              skills: mergedSkills.slice(0, 30),
+              resumes: resumesMeta,
+            };
+          } else {
+            throw multiErr;
+          }
+        }
       }
 
-      console.log("UPLOAD SUCCESS:", res.data);
+      console.log("UPLOAD SUCCESS:", payloadData);
 
       setActiveStep(3);
       await new Promise((resolve) => setTimeout(resolve, 800));
 
-      if (res.data.resume_id) {
-        localStorage.setItem("latestResumeId", String(res.data.resume_id));
+      if (payloadData.resume_id) {
+        localStorage.setItem("latestResumeId", String(payloadData.resume_id));
       }
-      if (res.data.field) {
-        localStorage.setItem("cachedField", res.data.field);
+      if (payloadData.field) {
+        localStorage.setItem("cachedField", payloadData.field);
       }
-      if (Array.isArray(res.data.resumes)) {
-        localStorage.setItem("cachedResumes", JSON.stringify(res.data.resumes));
+      if (Array.isArray(payloadData.resumes)) {
+        localStorage.setItem("cachedResumes", JSON.stringify(payloadData.resumes));
       } else {
         localStorage.removeItem("cachedResumes");
       }
 
       navigate("/dashboard", {
         state: {
-          resumeId: res.data.resume_id,
-          field: res.data.field,
-          questions: res.data.questions,
-          skills: res.data.skills,
-          resumes: res.data.resumes || [],
+          resumeId: payloadData.resume_id,
+          field: payloadData.field,
+          questions: payloadData.questions,
+          skills: payloadData.skills,
+          resumes: payloadData.resumes || [],
         },
       });
     } catch (err: unknown) {
