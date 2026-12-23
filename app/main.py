@@ -48,6 +48,10 @@ def home():
         "message": "AI Interview Assistant API Running Successfully"
     }
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
