@@ -12,6 +12,7 @@ from app.api.v1.endpoints.mock_interview import router as mock_interview_router
 from app.api.v1.endpoints.workspace import router as workspace_router
 
 from sqlalchemy import inspect, text
+from app.core.security import hash_password
 from app.db.base import Base
 from app.db.session import engine
 from app.models.user import User
@@ -22,12 +23,22 @@ from app.models.mock_interview import MockInterviewSession, MockInterviewTurn, M
 
 Base.metadata.create_all(bind=engine)
 
-# Ensure legacy SQLite databases have newer nullable columns like users.full_name
+# Ensure legacy databases have newer columns, remove obsolete payment tables,
+# and hash any leftover plaintext passwords.
 try:
     with engine.begin() as conn:
         cols = {c["name"] for c in inspect(conn).get_columns("users")}
         if "full_name" not in cols:
             conn.execute(text("ALTER TABLE users ADD COLUMN full_name VARCHAR"))
+        conn.execute(text("DROP TABLE IF EXISTS payment_orders"))
+        conn.execute(text("DROP TABLE IF EXISTS minute_usage"))
+        rows = conn.execute(text("SELECT id, password FROM users WHERE password IS NOT NULL")).fetchall()
+        for uid, pw in rows:
+            if pw and not str(pw).startswith(("$2a$", "$2b$", "$2y$")):
+                conn.execute(
+                    text("UPDATE users SET password = :hashed WHERE id = :uid"),
+                    {"hashed": hash_password(str(pw)), "uid": uid},
+                )
 except Exception:
     pass
 
