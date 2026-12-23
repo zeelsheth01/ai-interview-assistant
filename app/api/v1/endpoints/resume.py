@@ -6,6 +6,7 @@ import fitz
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
 
+from app.core.security import hash_password
 from app.db.session import SessionLocal
 from app.models.interview_question import InterviewQuestion
 from app.models.resume import Resume
@@ -89,7 +90,7 @@ def _persist_analyzed_resume(
 ) -> Resume:
     user = db.query(User).first()
     if not user:
-        user = User(email="test@gmail.com", password="password")
+        user = User(email="test@gmail.com", password=hash_password("password"))
         db.add(user)
         db.commit()
         db.refresh(user)
